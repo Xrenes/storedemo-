@@ -1,0 +1,23 @@
+AW26 SHOWROOM: WHAT IS USED HERE
+
+Garments: all 21 sample garments are drawn for this concept. They are not photos of real products.
+
+Rooms
+  Hill gallery, Dawn court, Evening hall: rendered for this showroom. The views through the windows are Unsplash photos:
+    https://unsplash.com/photos/layered-blue-mountain-ridges-fading-into-the-distance-y5PksWB71fQ  (Dmytro Koplyk)
+    https://unsplash.com/photos/layered-blue-mountain-ranges-under-a-hazy-sky-SRJ382EH6TY  (Renee Nicole)
+    https://unsplash.com/photos/golden-sunrise-illuminates-a-foggy-mountain-landscape-MaeshPdBGV4
+  Leaf shadow:   https://unsplash.com/photos/the-shadow-of-a-tree-on-a-wall-tgcWzSKauUY
+  Brick arches:  https://unsplash.com/photos/arched-walkway-with-brick-walls-and-sunlight-SjIKt2Zoa_8
+  White gallery: https://unsplash.com/photos/empty-modern-art-gallery-with-concrete-floor-and-white-walls-CuNeqz1rgWk
+  Brick loft:    https://unsplash.com/photos/sunlight-streams-into-an-empty-loft-space-XriehBZJ7Zk  (Yimeng Zhao)
+  All under the Unsplash License.
+
+Cloth and wall textures: Poly Haven (CC0).
+Fonts: Bebas Neue, Anek Latin, Anek Bangla (SIL Open Font License).
+Cut-out model: U2-Net cloth segmentation (MIT). It runs on your own device. Photos are not uploaded.
+
+Fitting room
+  Avatars, hair, trousers and shoes: MakeHuman (CC0). https://github.com/makehumancommunity/makehuman
+    https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html
+  3D drawing: three.js (MIT). Pattern triangles: delaunator (ISC), robust-predicates (Unlicense).
