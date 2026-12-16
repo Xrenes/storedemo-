@@ -1,6 +1,6 @@
 # Face scan for the fitting room: plan
 
-Status: proposal. The outfit-change fix below is done; nothing else here is built yet.
+Status: built on 2026-12-16: the dummy first, the guided scan, and the QR link with codes that refresh. Faces are kept in memory only and are never saved. Not yet tested on real phones.
 
 ## The idea
 

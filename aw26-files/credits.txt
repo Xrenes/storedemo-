@@ -21,3 +21,8 @@ Fitting room
   Avatars, hair, trousers and shoes: MakeHuman (CC0). https://github.com/makehumancommunity/makehuman
     https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html
   3D drawing: three.js (MIT). Pattern triangles: delaunator (ISC), robust-predicates (Unlicense).
+
+Face scan
+  Face finder: MediaPipe Tasks Vision 0.10.14 and Face Landmarker model, Google (Apache License 2.0, see face/LICENSE.txt). It runs on your own device.
+  Phone link: PeerJS (MIT). The public PeerJS service introduces the phone and the computer to each other.
+  QR code: qrcode-generator by Kazuhiko Arase (MIT). "QR Code" is a registered trademark of DENSO WAVE INCORPORATED.

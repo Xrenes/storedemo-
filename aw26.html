@@ -301,6 +301,15 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
 @media (max-height:520px) and (min-width:860px){#fname{bottom:calc(58px + var(--sb))}#fname h2{font-size:34px}#fname .bn,#fit #fname .note{display:none}.ftitle{font-size:30px}#fviews,#fprev,#fnext{bottom:4px}}
 @media (prefers-reduced-motion:reduce){*,*:before,*:after{transition-duration:.01s!important;transition-delay:0s!important}}
 
+/* ── a new avatar: the face ── */
+.mkh h2{font:400 clamp(38px,3.4vw,50px)/.92 var(--display);text-wrap:balance}.making .fin{gap:22px}
+.qr{width:min(280px,100%);margin:0 auto;background:#fff}.qr svg{display:block;width:100%;height:auto}.qr.new svg{animation:qrin .5s var(--ease)}@keyframes qrin{from{opacity:0}}.qr:empty{aspect-ratio:1}.qn{text-align:center;color:var(--ink2);font-variant-numeric:tabular-nums}
+.ways{display:grid}.ways button{display:flex;align-items:center;gap:14px;min-height:64px;padding:8px 4px;text-align:left;border-top:1px solid var(--edge)}.ways button:last-child{border-bottom:1px solid var(--edge)}.ways i{width:40px;height:40px;flex:none;display:grid;place-items:center;border-radius:50%;background:var(--paper2);color:var(--bronze)}.ways b{display:block;font-weight:600;line-height:1.25}.ways small{color:var(--ink2);font-size:15px}
+.bigno{font:400 150px/.9 var(--display);margin-top:8px!important}.parts{list-style:none;display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.parts li{border-top:3px solid var(--edge);padding-top:8px;color:var(--ink2);font-weight:500}.parts .done{border-color:var(--ok);color:var(--ink)}.parts .now{border-color:var(--ink);color:var(--ink)}.tell{font:400 34px/1 var(--display);min-height:1em}
+#scan{position:absolute;z-index:6;right:0;top:0;bottom:0;width:clamp(372px,31vw,470px);height:100%;border:0;background:var(--paper)}
+@media (max-width:859px),(max-aspect-ratio:108/100){#scan{inset:0;width:100%}.bigno{font-size:110px}.qr{width:min(220px,60vw)}}
+@media (hover:hover){.ways button:hover i{background:#dfd8ca}}
+
 </style>
 </head>
 <body>
@@ -626,7 +635,7 @@ const ROOMS={
 };
 
 /* line icons, drawn on a 24 grid */
-const ICON=(()=>{const p={
+const ICON=(()=>{const p={cam:'M4 7h4l1.5-2h5L16 7h4v12H4zM8.500 13a3.500 3.500 0 1 0 7 0a3.500 3.500 0 1 0-7 0',body:'M10.500 3.500h3V6l4.500 2-1.500 5.500-1.500 1v2H9v-2l-1.500-1L6 8l4.500-2zM12 16.500V21M8.500 21h7',
  room:'M4 20V11a8 8 0 0 1 16 0v9M2.5 20h19M9 20v-8a3 3 0 0 1 6 0v8',
  stock:'M4 6.5h16M4 12h16M4 17.5h10',
  add:'M12 7.2c0-1.5 1.7-1.6 1.7-3.1A1.8 1.8 0 0 0 12 2.4a1.8 1.8 0 0 0-1.7 1.4M12 7.2l8.6 5.2c.9.6.5 1.9-.6 1.9H4c-1.1 0-1.5-1.3-.6-1.9L12 7.2ZM12 17v5M9.5 19.5h5',
@@ -714,7 +723,7 @@ function tidy(s){
    const smp=SAMPLES.find(x=>x.items.some(i=>i[0]===id));if(!g.own&&!smp)continue;
    o.items[id]={id,...(g.own?{own:true,views:{f:true,s:!!(g.views&&g.views.s),b:!!(g.views&&g.views.b)}}:{sample:smp.id}),name:str(g.name,60)||'Garment',bn:str(g.bn,60),line:str(g.line,240),type:TYPES[g.type]?g.type:'other',cm:clamp(+g.cm||90,30,200),price:str(g.price,24),sizes:str(g.sizes,80),stock:g.stock===null||g.stock===''||isNaN(+g.stock)?null:Math.round(clamp(+g.stock,0,99999)),hidden:!!g.hidden};col.order.push(id)}
   o.cols.push(col)}
- for(const m of Array.isArray(s.me)?s.me.slice(0,40):[])if(m&&/^me[a-z0-9]{4,30}$/.test(m.id)&&!o.me.some(x=>x.id===m.id))o.me.push({id:m.id,name:str(m.name,24)||'Me',p:tidyBody(m.p),look:tidyLook(m.look),face:!!m.face});
+ for(const m of Array.isArray(s.me)?s.me.slice(0,40):[])if(m&&/^me[a-z0-9]{4,30}$/.test(m.id)&&!o.me.some(x=>x.id===m.id))o.me.push({id:m.id,name:str(m.name,24)||'Me',p:tidyBody(m.p),look:tidyLook(m.look)});
  if(s.av&&typeof s.av==='object')for(const k of Object.keys(s.av).slice(0,40))if(/^[a-z-]{3,20}$/.test(k)&&s.av[k])o.av[k]={p:tidyBody(s.av[k].p),look:tidyLook(s.av[k].look)};o.fit={who:str(s.fit&&s.fit.who,40)||null};
  const R=str(s.room,40);o.room=ROOMS[R]||o.rooms.some(r=>r.id===R)?R:null;o.last=str(s.last,40);return o.cols.length?o:freshState()}
 
@@ -1347,8 +1356,9 @@ const Fit=(()=>{
  const sizeBox=el('div',{class:'fsize'}),KEY={chest:'Chest',waist:'Waist',hips:'Hips'},LO=52,HI=80,KL=35,KH=150;
 
  /* ── people: the ready-made ones can be changed and put back; your own are kept in this browser ── */
+ const faces=new Map(); /* scanned faces live here only, never in storage: closing or refreshing the page ends them */
  const base=id=>FIT.PEOPLE.find(x=>x.id===id),mine=id=>S.me.find(x=>x.id===id);
- function person(id){const m=mine(id);if(m)return{id,name:m.name,own:true,p:m.p,look:m.look,face:m.face};const b=base(id);if(!b)return null;const c=S.av[id]||{};return{id,name:b.name,say:b.say,p:{...b.p,...c.p},look:{...b.look,...c.look},changed:!!S.av[id]}}
+ function person(id){const m=mine(id);if(m)return{id,name:m.name,own:true,p:{...m.p,dummy:!faces.has(id)},look:m.look,face:faces.get(id)};const b=base(id);if(!b||!b.p.dummy)return null;const c=S.av[id]||{};return{id,name:b.name,say:b.say,p:{...b.p,...c.p},look:{...b.look,...c.look},changed:!!S.av[id]}}
  const solid=q=>({...q.p,m:q.p.inch*IN,mix:FIT.MIX});
  const feet=i=>`${Math.floor(i/12)} ft ${Math.round(i%12)} in`;
  const kind=id=>{const it=S.items[id];return it.type==='other'?it.cm>85?'panjabi':'shirt':it.type};
@@ -1356,7 +1366,7 @@ const Fit=(()=>{
  /* trousers and shoes go with the garment unless they were chosen */
  function dress(q){const k=gid&&S.items[gid]?kind(gid):'panjabi',l=LEGS[q.look.legs||(k==='panjabi'?'white':'jeans')]||LEGS.white;return{...q.look,legs:l[1],legCol:l[2]?FIT.LEGCOL[l[2]]:null,shoes:q.look.shoes||(k==='panjabi'?'shoe1':'shoe5'),hair:q.look.hair||'none'}}
  const clean=p=>{const{_h,_w,m,mix,muscle,...r}=p;return r};
- function keep(){const p=clean(who.p),look={...who.look};if(who.own){const m=mine(who.id);if(m){m.p=p;m.look=look}}else{S.av[who.id]={p,look};who.changed=true}save();snap()}
+ function keep(){if(who.draft){Object.assign(draft.p,clean(who.p));return}const p=clean(who.p),look={...who.look};if(who.own){const m=mine(who.id);if(m){m.p=p;m.look=look}}else{S.av[who.id]={p,look};who.changed=true}save();snap()}
 
  /* ── in and out ── */
  const loaded=()=>!!(window.FIT&&FIT.Engine);
@@ -1366,20 +1376,24 @@ const Fit=(()=>{
   gid=id||(gid&&S.items[gid]&&gid)||V.ids[V.near]||null;if(!gid){const c=S.cols.find(c=>shown(c).length);gid=c?shown(c)[0]:null}
   place();$('#fback').focus({preventScroll:true});
   try{await wake()}catch(e){console.error(e);if(open)fail(e);return}
-  if(!open)return;light();if(!who)await choose(S.fit.who&&person(S.fit.who)?S.fit.who:'tanvir',true);show(t||(id?'wear':tab||'who'));if(gid)await wear(gid);else $('#fload').hidden=true;ring()}
- function wake(){return start=start||(async()=>{
+  if(!open)return;light();E.view.zt=E.view.pyt=0;if(!who)await choose(S.fit.who&&person(S.fit.who)?S.fit.who:'dummy-m',true);show(t||(id?'wear':tab||'who'));if(gid)await wear(gid);else $('#fload').hidden=true;ring()}
+ function wake(){Store.keys('pic').then(L=>L.forEach(k=>/^av:/.test(k)&&Store.del('pic',k))).catch(()=>0);return start=start||(async()=>{
    const box=$('#fload');box.hidden=false;box.classList.remove('bad');$('b',box).textContent='Opening the fitting room';$('span',box).textContent='The first time takes a few seconds.';
    if(!loaded())await new Promise((ok,no)=>{const s=el('script',{src:'aw26-files/fitting.js'});s.onload=()=>loaded()?ok():no(Error('files'));s.onerror=()=>{s.remove();no(Error('files'))};document.head.append(s)});
    dead=false;E=new FIT.Engine(cvNow,{path:'aw26-files/',small:phone});E.on.error=()=>{if(!dead&&open)say('The cloth got stuck. Choose the garment again.',5000)};E.on.rest=()=>{note();setTimeout(()=>{if(open&&E&&E.still&&tab==='body')E.prime()},80)};await E.start();place()})().catch(e=>{start=null;throw e})}
  function fail(e){const box=$('#fload');box.hidden=false;box.classList.add('bad');$('b',box).textContent='The fitting room did not open';$('span',box).textContent=/files|missing|empty/.test(e&&e.message||'')?'Keep the folder “aw26-files” next to this page and try again.':'This browser could not start a second 3D view. Close other tabs, or try Chrome or Edge.'}
- function leave(){if(!open)return;open=false;hand=null;spinT=null;clearTimeout(faceT);F.classList.remove('on');setMode('rail');V.yaw=V.yv=0;setTimeout(()=>{if(!open)F.hidden=true},520);if(gid&&V.ids.includes(gid))goTo(V.ids.indexOf(gid));
+ function leave(){if(!open)return;if(draft){const b=draft.back;quit(true);who=null;S.fit.who=person(b)?b:'dummy-m';tab='who'}open=false;hand=null;spinT=null;clearTimeout(faceT);F.classList.remove('on');setMode('rail');V.yaw=V.yv=0;setTimeout(()=>{if(!open)F.hidden=true},520);if(gid&&V.ids.includes(gid))goTo(V.ids.indexOf(gid));
   const b=asked&&document.contains(asked)&&getComputedStyle(asked).visibility!=='hidden'?asked:$('#try');setTimeout(()=>{if(!open)b.focus({preventScroll:true})},60);shut=setTimeout(()=>{if(!open&&E)drop()},phone?45e3:6e5)}
  /* gives the memory back; opening again starts afresh */
  function drop(){dead=true;try{E.dispose()}catch(e){}E=null;start=null;who=null;const c=cvNow.cloneNode();cvNow.replaceWith(c);cvNow=c;listen(c)}
  const light=()=>{if(E){const m=Room.meta_;E.view.light(m.tone==='dark'?'dark':'light',m.look.tint)}};
 
+ /* ── faces: the shape is a list of points, the skin a small picture; both only in memory ── */
+ const unpack=b=>Float32Array.from(new Int16Array(b),v=>v/30000);
+ async function faceOf(id,f){return{X:f.X,pic:f.pic,tone:f.tone}}
+
  /* ── who ── */
- async function choose(id,quiet){const q=person(id);if(!q)return;who=q;S.fit.who=id;save();autoSize=true;who.p=solid(who);who.look={...who.look};if(E.setFace){const b=q.face?await Store.get('pic','av:'+id+':face').catch(()=>null):null;if(who!==q)return;await E.setFace(b)}
+ async function choose(id,quiet){const q=person(id);if(!q)return;who=q;S.fit.who=id;save();autoSize=true;who.p=solid(who);who.look={...who.look};{const f=q.face?await faceOf(id,q.face):null;if(who!==q)return;E.setFace(f)}
   E.avatar(who.p,dress(who),{fresh:true});tape=FIT.tape(E.man);name();if(!quiet){show(tab);if(gid)await wear(gid)}}
  function change(f,done){f(who.p);who.p.m=who.p.inch*IN;if(done){E.avatar(who.p,dress(who));tape=FIT.tape(E.man);keep();if(gid&&autoSize&&hint(kind(gid)).i!==size)wear(gid);else name()}else{E.morph(who.p);tape=FIT.tape(E.man)}readings()}
  function restyle(f){f(who.look);E.look(dress(who));keep()}
@@ -1394,7 +1408,7 @@ const Fit=(()=>{
   if(wear.job===job)F.classList.remove('busy')}
  const all=()=>S.cols.flatMap(c=>shown(c));
  function step(d){const l=all();if(l.length)wear(l[mod(Math.max(0,l.indexOf(gid))+d,l.length)])}
- const whoLine=()=>who?`${who.p.dummy?'On the '+who.name.toLowerCase():who.name==='Me'?'On you':'On '+who.name}, ${feet(who.p.inch)}, ${Math.round(who.p.kg)} kg`:'';
+ const whoLine=()=>who?`${who.p.dummy&&!who.own?'On the '+who.name.toLowerCase():who.name==='Me'?'On you':'On '+who.name}, ${feet(who.p.inch)}, ${Math.round(who.p.kg)} kg`:'';
  function name(){const b=$('#fname'),it=gid&&S.items[gid];$('h2',b).textContent=it?it.name:who?who.name:'';$('.bn',b).textContent=it&&it.bn||'';$('.where',b).textContent=whoLine();
   if(!it||!who||!tape)return sizeBox.replaceChildren();const k=kind(gid),h=hint(k);
   sizeBox.replaceChildren(el('div',{class:'sizes',role:'group','aria-label':'Size'},FIT.CHART[k].map((r,i)=>{const best=i===h.i&&!h.none;return el('button',{type:'button','aria-pressed':String(i===size),class:best?'best':'','aria-label':`Size ${r[0]}${best?', suggested':''}`,onclick:()=>{wear(gid,i);if(best)autoSize=true}},r[0])})),el('p',{class:'note'}));note()}
@@ -1405,7 +1419,7 @@ const Fit=(()=>{
  const marks=()=>$$('.gar button',inn).forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===gid));
 
  /* ── the panel ── */
- function show(t){const top=tab===t&&inn.childElementCount?inn.scrollTop:0,old=tab;tab=t;$$('#ftabs button').forEach(b=>{const on=b.dataset.t===t;b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1});inn.replaceChildren(...TAB[t]());place();inn.scrollTop=top;inn.setAttribute('aria-labelledby','ft-'+t);if(!E||!who)return;
+ function show(t){if(draft)return make();const top=tab===t&&inn.childElementCount?inn.scrollTop:0,old=tab;tab=t;$$('#ftabs button').forEach(b=>{const on=b.dataset.t===t;b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1});inn.replaceChildren(...TAB[t]());place();inn.scrollTop=top;inn.setAttribute('aria-labelledby','ft-'+t);if(!E||!who)return;
   if(t==='body'&&E.still)setTimeout(()=>{if(E&&E.still&&tab==='body')E.prime()},260);const v=E.view;if(t==='face'&&old!=='face'&&!who.p.dummy){v.zt=.80;v.pyt=.02;turn(-.28)}else if(t!=='face'&&old==='face'){v.zt=0;v.pyt=0}}
  const btn=(cls,icon,text,f)=>el('button',{type:'button',class:cls,onclick:f},icon?el('i',{html:ICON(icon,19)}):null,text),head=(t,...k)=>el('h3',{class:'fh'},t,...k);
  /* a tailor's tape you pull along */
@@ -1423,9 +1437,9 @@ const Fit=(()=>{
  const TAB={
   who(){
    const card=(q,pic)=>{const im=el('img',{alt:'',draggable:'false'});Promise.resolve(pic).then(u=>{if(u)im.src=u});return el('button',{type:'button',class:'av','aria-pressed':String(!!who&&who.id===q.id),onclick:()=>choose(q.id)},el('span',{class:'ph'},im),el('b',{},q.p.dummy&&!q.own?q.say:q.name),el('small',{},`${feet(q.p.inch)}, ${Math.round(q.p.kg)} kg`))};
-   const P=FIT.PEOPLE.map(x=>person(x.id)),pic=id=>'data:image/webp;base64,'+base(id).pic,own=S.me.map(m=>card(person(m.id),Store.get('pic','av:'+m.id).then(b=>b?URL.createObjectURL(b):'data:image/webp;base64,'+base(m.p.sex==='f'?'nusrat':'rafi').pic).catch(()=>'')));
-   return[el('button',{type:'button',class:'mk',onclick:()=>create()},el('i',{html:ICON('plus',26)}),el('span',{},el('b',{},'Make your own avatar'),el('small',{},'With your height and weight'))),own.length?head('Your own'):null,own.length?el('div',{class:'avs'},own):null,
-    head('People'),el('div',{class:'avs'},P.filter(q=>!q.p.dummy).map(q=>card(q,pic(q.id)))),head('Shop dummies'),el('div',{class:'avs'},P.filter(q=>q.p.dummy).map(q=>card(q,pic(q.id))))].filter(Boolean)},
+   const P=FIT.PEOPLE.filter(x=>x.p.dummy).map(x=>person(x.id)),pic=id=>'data:image/webp;base64,'+base(id).pic,own=S.me.map(m=>card(person(m.id),faces.has(m.id)&&faces.get(m.id).shot||pic(m.p.sex==='f'?'dummy-f':'dummy-m')));
+   return[el('button',{type:'button',class:'mk',onclick:()=>begin()},el('i',{html:ICON('plus',26)}),el('span',{},el('b',{},'Create your own avatar'),el('small',{},'With your face, height and weight'))),own.length?head('Your own'):null,own.length?el('div',{class:'avs'},own):null,
+    head('Shop dummies'),el('div',{class:'avs'},P.map(q=>card(q,pic(q.id))))].filter(Boolean)},
   body(){
    const q=who,p=q.p,H=v=>clamp(v,LO,HI),m=p.sex==='m';
    const hb=tapeBar({label:'Height',min:LO,max:HI,val:p.inch,unit:1,marks:[[60,'5 ft'],[72,'6 ft']],text:feet,on:(v,d)=>change(p=>{p.inch=v;p.kg=limit(p,p.kg)},d)}),wb=tapeBar({label:'Weight in kilograms',min:KL,max:KH,val:Math.round(p.kg),unit:5,marks:[[50,'50'],[75,'75'],[100,'100'],[125,'125']],text:v=>v+' kg',on:(v,d)=>change(p=>{p.kg=limit(p,v)},d)});
@@ -1443,7 +1457,7 @@ const Fit=(()=>{
    more.open=!!TAB.open;more.ontoggle=()=>{TAB.open=more.open};
    const age=el('input',{type:'range',min:'18',max:'85',value:String(p.age),'aria-label':'Age',style:`--p:${(p.age-18)/67*100}%`}),ao=el('output',{},p.age+' years'),ag=d=>{ao.textContent=age.value+' years';age.style.setProperty('--p',(age.value-18)/67*100+'%');change(p=>{p.age=+age.value},d)};age.oninput=()=>ag(false);age.onchange=()=>ag(true);
    return[q.own?el('label',{class:'f nm'},'Name',el('input',{type:'text',value:q.name,maxlength:'24',autocomplete:'off',oninput:e=>{const a=mine(q.id);a.name=q.name=e.target.value.trim()||'Me';save();$('#fname .where').textContent=whoLine()}})):null,
-    q.own?pick(p.sex,[['m','Man'],['f','Woman']],v=>{who.look.hair=v==='f'?'long01':'short02';if(v==='f')who.look.beard=0;who.look.brow=v==='f'?'eyebrow002':'eyebrow001';change(p=>{p.sex=v;p.kg=limit(p,p.kg)},true)}):null,
+    q.own?pick(p.sex,[['m','Man'],['f','Woman']],v=>{who.look.hair=v==='f'?'long01':'short02';if(v==='f')who.look.beard=0;if(!q.face)who.look.brow=v==='f'?'eyebrow002':'eyebrow001';change(p=>{p.sex=v;p.kg=limit(p,p.kg)},true)}):null,
     el('section',{class:'big'},el('div',{class:'bv hv'},el('h3',{},'Height'),ft,inch),hb),el('section',{class:'big'},el('div',{class:'bv wv'},el('h3',{},'Weight'),kg),wb),
     el('section',{},knob('build','Build','softer','more athletic'),p.dummy?null:el('label',{class:'slide'},el('span',{},'Age'),ao,age)),
     el('section',{},head('Measurements'),mea,el('p',{class:'small'},'Worked out from height and weight. If you know the real ones, type them in.')),more,
@@ -1451,21 +1465,57 @@ const Fit=(()=>{
   face(){
    const q=who,l=q.look,sw=(list,now,f,names)=>el('div',{class:'sw',role:'group'},list.map((c,i)=>el('button',{type:'button',style:'--c:'+c,'aria-pressed':String(c===now),'aria-label':names?names[i]:'Tone '+(i+1),title:names?names[i]:null,onclick:()=>{f(c);show('face')}}))),chips=(o,now,f)=>el('div',{class:'chips'},o.map(([v,t])=>el('button',{type:'button','aria-pressed':String(v===now),onclick:()=>{f(v);show('face')}},t)));
    const legs=el('section',{},head('Trousers'),chips([[null,'To match'],...Object.entries(LEGS).map(([k,v])=>[k,v[0]])],l.legs||null,v=>restyle(l=>{l.legs=v})));
-   if(q.p.dummy)return[el('section',{},head('Finish'),sw(['#dcd6cb','#f1efe9','#8f8a82','#2b2a2c','#c9a27a'],l.finish,c=>restyle(l=>{l.finish=c}),['Linen','White','Grey','Black','Tan'])),legs];
+   if(q.p.dummy)return[q.own?el('button',{type:'button',class:'mk',onclick:()=>begin(q.id)},el('i',{html:ICON('plus',26)}),el('span',{},el('b',{},'Add your face'),el('small',{},'With a phone or this camera'))):null,el('section',{},head('Finish'),sw(['#dcd6cb','#f1efe9','#8f8a82','#2b2a2c','#c9a27a'],l.finish,c=>restyle(l=>{l.finish=c}),['Linen','White','Grey','Black','Tan'])),legs].filter(Boolean);
    const H=Object.entries(FIT.HAIRCOL),cut=q.p.sex==='f'?[['long01','Long'],['ponytail01','Ponytail'],['bun','Bun'],['short02','Short']]:[['short02','Full'],['short01','Short'],['short04','Side part'],['male02','Swept back'],['none','Shaved']];
-   return[el('section',{},head('Skin'),sw(FIT.SKIN,l.tone,c=>restyle(l=>{l.tone=c}))),el('section',{},head('Hair'),chips(cut,l.hair||'none',v=>restyle(l=>{l.hair=v})),sw(H.map(h=>h[1]),l.hairCol,c=>restyle(l=>{l.hairCol=c}),H.map(h=>cap(h[0])))),
+   return[q.face?el('div',{class:'acts2'},btn('btn sm line','cam','Scan again',()=>begin(q.id)),btn('btn sm line bad','trash','Remove face',()=>noMore(q.id))):null,el('section',{},head('Skin'),sw(q.face?[q.face.tone,...FIT.SKIN]:FIT.SKIN,l.tone,c=>restyle(l=>{l.tone=c}))),el('section',{},head('Hair'),chips(cut,l.hair||'none',v=>restyle(l=>{l.hair=v})),sw(H.map(h=>h[1]),l.hairCol,c=>restyle(l=>{l.hairCol=c}),H.map(h=>cap(h[0])))),
     q.p.sex==='m'?el('section',{},head('Beard'),chips([[0,'None'],[.4,'Stubble'],[1,'Full']],l.beard||0,v=>restyle(l=>{l.beard=v}))):null,
-    el('section',{},head('Face shape'),chips([[null,'Average'],['oval','Oval'],['round','Round'],['square','Square'],['rectangular','Long'],['diamond','Diamond'],['invertedtriangular','Heart']],q.p.head||null,v=>change(p=>{p.head=v;p.headf=v?.6:0},true)),knob('face','Cheeks','thinner','fuller'),knob('chin','Chin','smaller','larger')),legs,
+    q.face?null:el('section',{},head('Face shape'),chips([[null,'Average'],['oval','Oval'],['round','Round'],['square','Square'],['rectangular','Long'],['diamond','Diamond'],['invertedtriangular','Heart']],q.p.head||null,v=>change(p=>{p.head=v;p.headf=v?.6:0},true)),knob('face','Cheeks','thinner','fuller'),knob('chin','Chin','smaller','larger')),legs,
     el('section',{},head('Shoes'),chips([[null,'To match'],...Object.entries(SHOES)],l.shoes||null,v=>{who.look.shoes=v;E.avatar(who.p,dress(who));keep()}))].filter(Boolean)},
   wear(){
    const g=c=>el('section',{},head(c.name),el('div',{class:'gar'},shown(c).map(id=>{const k=el('canvas',{'aria-hidden':'true'});k.width=180;k.height=220;thumb(id,k);return el('button',{type:'button','data-id':id,'aria-pressed':String(id===gid),onclick:()=>wear(id)},k,el('b',{},S.items[id].name))})));
    const c=S.cols.filter(c=>shown(c).length),now=gid&&colOf(gid),l=now&&c.includes(now)?[now,...c.filter(x=>x!==now)]:c;return[...l.map(g),el('p',{class:'small'},'Sizes follow a usual size chart, not the maker’s own.')]}};
- async function create(from){
-  const f=(from||who||{p:{}}).p.sex==='f',n=S.me.length,m={id:'me'+uid(),name:from&&!from.p.dummy?from.name+' 2':n?'Me '+(n+1):'Me',p:from?clean(from.p):{sex:f?'f':'m',age:30,inch:f?62:67,kg:f?56:68,build:0},look:from&&!from.p.dummy?{...from.look}:{...base(f?'nusrat':'rafi').look}};
-  delete m.p.dummy;S.me.unshift(m);save();await choose(m.id,true);if(gid)await wear(gid);show('body');snap()}
- async function remove(id){const m=mine(id);if(!await ask({title:`Delete ${m.name}?`,text:'This avatar and its measurements are removed from this browser.',ok:'Delete',bad:true}))return;S.me=S.me.filter(x=>x!==m);save();for(const k of['','face','src'])Store.del('pic','av:'+id+(k?':'+k:''));tab='who';await choose('tanvir')}
+ async function create(from){ // a copy of this dummy with these measurements
+  const m={id:'me'+uid(),name:S.me.length?'Me '+(S.me.length+1):'Me',p:clean(from.p),look:{...from.look}};delete m.p.dummy;S.me.unshift(m);save();await choose(m.id,true);if(gid)await wear(gid);show('body')}
+ let draft=null;const LIVE='https://xrenes.github.io/storedemo-/',web=/^https?:$/.test(location.protocol),linkable=location.protocol==='https:'||!!window.LINK_OPTIONS; /* a phone can only open the published page */
+ const tabs=on=>{F.classList.toggle('making',!on);$('#ftabs').style.display=on?'':'none'};
+ function begin(id){ // id: an avatar that gets a (new) face
+  const old=id&&mine(id),sex=old?old.p.sex:who&&who.p.sex||'m';if(draft)quit(true);draft={id:old?id:null,back:who.id,sex,p:old?clean(old.p):{sex,age:30,inch:sex==='f'?62:67,kg:sex==='f'?56:68,build:0},view:linkable&&!phone?'qr':'ways',got:false};clay();tabs(false);make()}
+ function clay(){const d=draft;who={id:'new',draft:true,name:'New avatar',p:{...d.p,dummy:false},look:{clay:true,finish:'#dcd6cb',hair:'none',tone:'#c99a78'}};who.p=solid(who);E.setFace(null);E.avatar(who.p,dress(who),{fresh:true});tape=FIT.tape(E.man);const v=E.view;v.zt=.86;v.pyt=.03;turn(-.2);name();if(gid)wear(gid)}
+ function make(){ // the panel while a face is being made
+  const d=draft;if(!d)return;const pick=el('div',{class:'pick duo',role:'group','aria-label':'Body'},[['m','Man'],['f','Woman']].map(([v,t])=>el('button',{type:'button','aria-pressed':String(v===d.sex),onclick:()=>{if(v===d.sex)return;d.sex=v;if(!d.id)Object.assign(d.p,{sex:v,inch:v==='f'?62:67,kg:v==='f'?56:68});else d.p.sex=v;d.tell&&d.tell({t:'about',sex:v});if(d.link)d.link.about={sex:v};clay();make()}},t)));
+  const list=(...b)=>el('div',{class:'ways'},b.filter(Boolean)),way=(ic,t,n,f)=>el('button',{type:'button',onclick:f},el('i',{html:ICON(ic,22)}),el('span',{},el('b',{},t),n?el('small',{},n):null));
+  const here=way('cam',phone?'Use this phone’s camera':'Use this computer’s camera','Or choose photos',()=>scanHere()),none=way('body','Continue without a face','A dummy in your size',()=>noFace()),cancel=btn('btn sm line','',d.id?'Cancel':'Back to the dummies',()=>quit());
+  let k;if(d.view==='qr'){const q=el('div',{class:'qr'}),n=el('p',{class:'qn',role:'status'});d.qr=q;d.qn=n;k=[el('section',{class:'mkh'},el('h2',{},'Scan with your phone'),el('p',{class:'small'},'Open the phone’s camera and point it at this code. Your face then appears on the dummy as you scan it.')),pick,el('section',{},q,n),list(here,none),cancel];if(!d.link)share();else if(d.last)code(...d.last)}
+  else if(d.view==='live')k=[el('section',{class:'mkh'},el('h2',{},d.lost?'The phone lost contact':d.ok?'Building your face':'Is this number on the phone?'),d.ok?el('p',{class:'small'},d.lost?'Keep this page open. It carries on by itself when the phone is back.':'Follow the help on the phone.'):el('p',{class:'bigno'},String(d.num))),d.ok?el('ol',{class:'parts'},['Front','Left','Right','Chin up'].map((t,i)=>el('li',{class:i<(d.step||0)?'done':i===(d.step||0)?'now':''},t))):null,d.ok?(d.sayE=el('p',{class:'tell',role:'status'},d.say||'')):el('p',{class:'small'},'Choose “Yes, it matches” on the phone.'),cancel];
+  else if(d.view==='fail')k=[el('section',{class:'mkh'},el('h2',{},'The phone link is not available'),el('p',{class:'small'},'The service that joins the two devices could not be reached. Try again, or scan with this device.')),pick,list(way('undo','Try again','',()=>{drop2();d.view='qr';make()}),here,none),cancel];
+  else k=[el('section',{class:'mkh'},el('h2',{},'Add your face'),el('p',{class:'small'},web?'Scan it with the camera. It takes about a minute.':'The face scan only works on the website, because browsers keep the camera closed for pages opened from a folder.')),pick,list(web?here:way('cam','Open the website','',()=>window.open(LIVE+'aw26.html','_blank','noopener')),linkable&&!phone?way('photo','Use your phone','Scan a code',()=>{d.view='qr';make()}):null,none),cancel];
+  inn.replaceChildren(...k.filter(Boolean));inn.scrollTop=0;place()}
+ const script=src=>new Promise((ok,no)=>{const s=el('script',{src});s.onload=ok;s.onerror=()=>{s.remove();no(Error('files'))};document.head.append(s)});
+ async function share(){const d=draft;try{if(!window.LINK)await script('aw26-files/link.js');if(draft!==d||d.view!=='qr')return;d.link=new LINK.Host(new URL('scan.html',location.href).href,{code:(u,s)=>{if(draft!==d)return;if(d.view==='live'){d.view='qr';d.ok=false;d.last=[u,Date.now()+s*1e3];return make()}code(u,Date.now()+s*1e3)},
+    joined:n=>{if(draft!==d)return;d.num=n;d.ok=false;d.lost=false;d.view='live';d.tell=m=>d.link&&d.link.send(m);closeScan();make()},msg:m=>hearScan(m),lost:()=>{d.lost=true;if(draft===d&&d.view==='live')make()},back:()=>{d.lost=false;if(draft===d&&d.view==='live')make()},fail:()=>{if(draft===d&&d.view==='qr'){d.view='fail';make()}}});d.link.about={sex:d.sex}}catch(e){console.error(e);if(draft===d){d.view='fail';make()}}}
+ function code(u,end){const d=draft;if(!d||!d.qr)return;d.last=[u,end];d.qr.innerHTML=LINK.drawQR(u);d.qr.classList.remove('new');d.qr.getBoundingClientRect();d.qr.classList.add('new');clearInterval(d.iv);const t=()=>{const s=Math.max(0,Math.ceil((end-Date.now())/1e3));d.qn.textContent=s?`A new code comes in ${s} seconds`:'Making a new code'};d.qn.removeAttribute('role');t();d.iv=setInterval(t,500)}
+ const drop2=()=>{const d=draft;if(d&&d.link){d.link.send({t:'end'});d.link.end();d.link=null;d.last=null}clearInterval(d&&d.iv)};
+ /* the scan page inside this page: same steps, on this device */
+ let scanF=null;const closeScan=()=>{if(scanF){scanF.remove();scanF=null;F.classList.remove('scanning')}};
+ function scanHere(){const d=draft;drop2();closeScan();d.view='ways';make();scanF=el('iframe',{src:'scan.html#local',allow:'camera',title:'Face scan',id:'scan'});F.classList.add('scanning');F.append(scanF);const me=scanF;d.ok=true;d.tell=m=>me.contentWindow&&me.contentWindow.postMessage({host:m},'*')}
+ addEventListener('message',e=>{if(!scanF||e.source!==scanF.contentWindow||!e.data||!e.data.scan)return;const m=e.data.scan;if(m.t==='ready')draft&&draft.tell({t:'about',sex:draft.sex});else if(m.t==='cancel'){closeScan();make()}else hearScan(m)});
+ const buf=(b,max)=>{if(ArrayBuffer.isView(b))b=b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength);return b instanceof ArrayBuffer&&b.byteLength<=max?b:null},shapeIn=x=>{const b=buf(x,2808);return b&&b.byteLength===2808?unpack(b):null},hexOk=h=>/^#[0-9a-f]{6}$/i.test(h||'')?h:null;
+ async function hearScan(m){const d=draft;if(!d||!E)return;
+  if(m.t==='match'){d.ok=true;return make()}if(m.t==='wrong'){drop2();d.ok=false;d.view='qr';return make()}if(!d.ok)return;
+  if(m.t==='live'){const X=shapeIn(m.x);if(!X||d.saving)return;const now=performance.now();if(m.s!==d.step){d.step=m.s;if(d.view==='live')make()}if(typeof m.say==='string'&&m.say!==d.say){d.say=m.say.slice(0,60);if(d.sayE)d.sayE.textContent=d.say}if(now-(d.at||0)<(d.cost||40)*1.6)return;d.at=now;d.X=X;E.man.feel(X);d.cost=performance.now()-now;if(!spinT&&!hand&&Array.isArray(m.q)){E.view.goal=clamp(+m.q[0]||0,-50,50)*PI/180}return}
+  if(m.t==='tex'||m.t==='done'){const X=shapeIn(m.x),j=buf(m.jpg,3e6);if(!X||!j||d.saving)return;const b=new Blob([j],{type:'image/jpeg'}),tone=hexOk(m.tone)||'#c99a78';let pic;try{pic=await createImageBitmap(b)}catch(e){return}if(draft!==d||pic.width>1200||pic.height>1400)return;
+   if(m.t==='tex'){d.X=X;E.setFace({X,pic,tone});E.man.feel(X);return}d.saving=true;await finishFace(d,{X,pic,tone,hair:hexOk(m.hair),beard:[.4,1].includes(m.beard)?m.beard:0})}}
+ async function finishFace(d,f){
+  const fem=d.sex==='f',face={X:f.X,pic:f.pic,tone:f.tone};let m=d.id&&mine(d.id);const look={tone:f.tone,hair:fem?'long01':'short02',hairCol:f.hair||'#191513',brow:'none',beard:fem?0:f.beard};
+  if(m){m.p=d.p;m.look={...m.look,...look}}else{m={id:'me'+uid(),name:S.me.length?'Me '+(S.me.length+1):'Me',p:d.p,look};S.me.unshift(m)}
+  faces.set(m.id,face);save();d.tell&&d.tell({t:'thanks'});const l=d.link;d.link=null;if(l){l.over=true;setTimeout(()=>l.end(),1500)}clearInterval(d.iv);draft=null;closeScan();tabs(true);
+  const v=E.view;await choose(m.id,true);if(gid)await wear(gid);snap();v.zt=.80;v.pyt=.02;turn(-.28);show('body');say('That is your face. It is not saved. Now set your height and weight.',6000);setTimeout(()=>{if(open&&E&&who&&who.id===m.id&&tab==='body'){v.zt=0;v.pyt=0}},2600)}
+ async function noFace(){const d=draft;drop2();closeScan();draft=null;tabs(true);let m=d.id&&mine(d.id);if(!m){m={id:'me'+uid(),name:S.me.length?'Me '+(S.me.length+1):'Me',p:d.p,look:{finish:'#dcd6cb'}};S.me.unshift(m);save()}E.view.zt=E.view.pyt=0;await choose(m.id,true);if(gid)await wear(gid);show('body')}
+ function quit(quiet){const d=draft;if(!d)return;drop2();closeScan();draft=null;tabs(true);if(E){E.view.zt=E.view.pyt=0;if(!quiet){tab='who';choose(person(d.back)?d.back:'dummy-m')}}}
+ async function noMore(id){if(!await ask({title:'Remove your face?',text:'It was never saved, so it is gone at once. Your measurements stay, on a dummy.',ok:'Remove face',bad:true}))return;const m=mine(id);faces.delete(id);m.look={finish:'#dcd6cb',legs:m.look.legs};save();choose(id)}
+ async function remove(id){const m=mine(id);if(!await ask({title:`Delete ${m.name}?`,text:'This avatar and its measurements are removed from this browser.',ok:'Delete',bad:true}))return;S.me=S.me.filter(x=>x!==m);save();faces.delete(id);tab='who';await choose('dummy-m')}
  /* a small portrait for the list, taken when nothing moves */
- function snap(){clearTimeout(faceT);if(!who||!who.own)return;faceT=setTimeout(()=>{if(!open||!E||!who||!who.own)return;if(hand||spinT||E.moving||E.now&&!E.still)return snap();const id=who.id,c=E.view.portrait(264,330,{zoom:.99,py:.05,n:phone?14:24});c.toBlob(async b=>{if(b&&mine(id)){await Store.set('pic','av:'+id,b).catch(()=>0);if(tab==='who'&&open)show('who')}},'image/webp',.86)},1500)}
+ function snap(){clearTimeout(faceT);if(!who||!who.own||!who.face)return;faceT=setTimeout(()=>{if(!open||!E||!who||!who.own)return;if(hand||spinT||E.moving||E.now&&!E.still)return snap();const id=who.id,c=E.view.portrait(264,330,{zoom:.99,py:.05,n:phone?14:24});if(faces.has(id)){faces.get(id).shot=c.toDataURL('image/webp',.86);if(tab==='who'&&open)show('who')}},1500)}
 
  /* ── turning, zooming ── */
  const pts=new Map();let tapT=0,tapX=0,tapY=0;
@@ -1501,7 +1551,7 @@ const Fit=(()=>{
   app.style.setProperty('--fh',(wd?0:Math.round(H*tall))+'px');const pl=wd&&W>1100?Math.round((W-pan.offsetWidth)*.07):0,flat=H<520;app.style.setProperty('--fw',(wd?pan.offsetWidth:0)+'px');app.style.setProperty('--fc',(wd?(W-pan.offsetWidth+pl)/2:W/2)+'px');if(!E)return;E.view.pad=wd?{l:pl,r:pan.offsetWidth,t:flat?4:H*.035,b:flat?48:H*.10}:{l:0,r:0,t:Math.min(96,H*.12),b:H*tall+44};E.view.size(W,H,devicePixelRatio||1);E.view.wake()}
  function ring(){const h=$('#fhint');if(hinted++)return;h.textContent=touchy.matches?'Tap to spin, drag to turn, pinch to zoom':'Click to spin, drag to turn, scroll to zoom';h.classList.add('on');setTimeout(()=>h.classList.remove('on'),6500)}
  function key(e){
-  if(e.key==='Escape'){if(E&&E.view.zt>.04&&tab!=='face'){E.view.zt=0;E.view.pyt=0}else leave();return true}
+  if(e.key==='Escape'){if(draft){if(scanF){closeScan();make()}else quit();return true}if(E&&E.view.zt>.04&&tab!=='face'){E.view.zt=0;E.view.pyt=0}else leave();return true}
   const tb=e.target.getAttribute('role')==='tab';if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||tb&&e.key.startsWith('Arrow'))return false;
   if(e.key==='ArrowRight')step(1);else if(e.key==='ArrowLeft')step(-1);else if('123'.includes(e.key))turn([0,PI/2,PI][+e.key-1]);else return false;return true}
  /* tabs; on phones the panel can be pulled up and down */
