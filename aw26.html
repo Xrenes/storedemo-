@@ -244,10 +244,16 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
 #fprev,#fnext{z-index:1;position:absolute;bottom:calc(clamp(12px,2.4vh,26px) - 1px + var(--sb))}#fprev{left:calc(var(--fc,50%) - 196px)}#fnext{left:calc(var(--fc,50%) + 148px)}
 #app[data-mode=fit] #toast{left:var(--fc,50%);max-width:min(460px,92vw)}
 #fhint{position:absolute;left:0;right:var(--fw,0px);top:calc(16px + var(--st));line-height:50px;text-align:center;font-size:16px;color:var(--fg2);pointer-events:none;opacity:0;transition:opacity .6s}#fhint.on{opacity:1;transition-delay:.6s}
+#fsnap{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:0;visibility:hidden}
+#fit.cover #fgl{opacity:0}#fit.cover #fsnap{visibility:visible;opacity:.36;animation:fog .25s ease both}
+#fit.lift #fgl{transition:opacity .38s ease}#fit.lift #fsnap{visibility:visible;transition:opacity .38s ease}
+@keyframes fog{from{opacity:1}}
+#fit.cover #fload{animation:late .25s .18s ease both}@keyframes late{from{opacity:0}}
 #fload{position:absolute;left:calc((100% - var(--fw,0px))/2);top:44%;translate:-50% -50%;width:min(400px,86vw);text-align:center;display:grid;justify-items:center;gap:8px;pointer-events:none}
 #fload:before{content:"";position:absolute;z-index:-1;inset:-50px -60px;background:radial-gradient(closest-side,rgba(var(--veil),.9),rgba(var(--veil),.6) 55%,rgba(var(--veil),0))}
 #fload b{font:400 clamp(38px,4.4vw,60px)/.92 var(--display)}#fload span{color:var(--fg2);font-size:17px}
-#fload i,#fit.busy #fname:after{content:"";display:block;width:180px;height:2px;margin-top:10px;background:linear-gradient(90deg,transparent,var(--fg) 30% 70%,transparent) 0 0/45% 100% no-repeat,var(--rule);animation:run 1.15s linear infinite}
+#fload i{display:block;width:180px;height:2px;margin-top:10px;background:var(--rule);overflow:hidden}#fload i:after{content:"";display:block;width:45%;height:100%;background:linear-gradient(90deg,transparent,var(--fg) 30% 70%,transparent);animation:slide 1.15s linear infinite;will-change:transform}@keyframes slide{from{transform:translateX(-100%)}to{transform:translateX(230%)}}
+#fit.busy:not(.cover) #fname:after{content:"";display:block;width:180px;height:2px;margin-top:10px;background:linear-gradient(90deg,transparent,var(--fg) 30% 70%,transparent) 0 0/45% 100% no-repeat,var(--rule);animation:run 1.15s linear infinite}
 #fit.busy #fname:after{position:absolute;left:0;top:-14px;margin:0;width:120px;animation-delay:.2s}#fload.bad i{display:none}
 @keyframes run{from{background-position:-90% 0,0 0}to{background-position:190% 0,0 0}}
 
@@ -358,6 +364,7 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
  <aside id="sheet" role="dialog" aria-modal="false" aria-labelledby="sheet-t" hidden><div class="grab" aria-hidden="true"></div><header><h2 id="sheet-t" tabindex="-1"></h2><button type="button" class="round" id="sheet-x" aria-label="Close"></button></header><div class="in"></div><footer></footer></aside>
  <section id="fit" aria-label="Fitting room" hidden>
   <canvas id="fgl" role="img" aria-label="The avatar wearing the garment. Click or tap and it turns around once. Drag to turn it by hand."></canvas>
+  <canvas id="fsnap" aria-hidden="true"></canvas>
   <button type="button" class="round solid" id="fback" aria-label="Back to the rail"></button><p class="ftitle">Fitting room</p>
   <div id="fname"><p class="where"></p><h2></h2><p class="bn" lang="bn"></p></div>
   <button type="button" class="round" id="fprev" aria-label="Previous garment"></button><button type="button" class="round" id="fnext" aria-label="Next garment"></button>
@@ -436,9 +443,16 @@ function*buildShape(F,S,cm,depthHint){
  const sh=mk(48,72),sx=sh.getContext('2d',{willReadFrequently:true});const t1=mk(34,58),n1=25;{const y=t1.getContext('2d');y.imageSmoothingQuality='high';y.drawImage(F.img,f.lo,f.top,f.hi-f.lo,f.bot-f.top,0,0,34,58)}sx.globalCompositeOperation='lighter';sx.globalAlpha=1/n1;for(let i=0;i<n1;i++){const r=4.6*Math.sqrt((i+.5)/n1),a=i*2.39996;sx.drawImage(t1,7+r*Math.cos(a),7+r*Math.sin(a))}
  return{cm,q,ax,x0,x1,rows,lf,rf,G,N,zf,zb,shade:sh,wide:f.hi*q-f.lo*q,deep:Math.max(...zf)+Math.max(...zb)}}
 
+/* how cloth falls: folds that start under the shoulders and open towards the hem, and drift when it moves */
+const GLSL_FOLD=`uniform vec4 uFab,uMove;uniform float uTime;
+float fold(float x,float v,vec4 bx){float s=bx.w,c=x/(1.+.42*v),a=smoothstep(.14,1.,v)*mix(.28,1.,smoothstep(1.,10.,abs(x))),t=uTime,w=uMove.x;
+ float q=c*.42+s*2.+.5*sin(c*.13+s*3.)+.4*sin(v*3.6+s*2.)+w*.16*sin(t*.9+v*3.+s);
+ float b=sin(q),f=(b-.28*(1.-b*b))*.66+sin(q*1.9+1.3+s+v*1.6)*.26+sin(q*.53+2.*s)*.42;
+ return uFab.x*a*f+uFab.w*w*v*v*(sin(c*.30+v*5.-t*1.7+s)*.80+sin(c*.55-v*3.4+t*1.15+2.3*s)*.42);}`;
 const GLSL_V=`#version 300 es
 precision highp float;precision highp sampler2D;
-layout(location=0) in vec2 a;uniform sampler2D R,G;uniform float uSide,uTime,uHang,uPersp,uBias;uniform vec4 uBox,uPose,uMove,uView;uniform vec2 uRefl,uDepth;
+${GLSL_FOLD}
+layout(location=0) in vec2 a;uniform sampler2D R,G;uniform float uSide,uHang,uPersp,uBias;uniform vec4 uBox,uPose,uView;uniform vec2 uRefl,uDepth;
 out vec3 vO;out vec2 vG,vT;out float vY,vK;
 void main(){float v=a.y;vec4 r=textureLod(R,vec2(v,.75),0.);vec2 ra=textureLod(R,vec2(v,.25),0.).xy;
  // a column of points always lies exactly on the outline, so front and back meet there
@@ -446,17 +460,20 @@ void main(){float v=a.y;vec4 r=textureLod(R,vec2(v,.75),0.);vec2 ra=textureLod(R
  vec2 g=vec2((x-uBox.x)/(uBox.y-uBox.x),v);vec4 q=textureLod(G,g,0.);float z=uSide>0.?q.x:q.y;vO=vec3(x,v,z);vG=g;
  vK=1.-smoothstep(.4,1.8,max(ra.x-r.x,r.y-ra.y))*step(.13,v);   // 0 just below the end of a sleeve
  float t=v*v;vec3 p=vec3(x,-v*uBox.z,z);
- float w1=sin(x*.11+v*5.-uTime*1.7+uBox.w),w2=sin(x*.23-v*3.1+uTime*1.15+uBox.w*2.3);p.z+=(w1*.75+w2*.45)*t*uMove.x;p.x+=w2*.28*t*uMove.x;
+ float w2=sin(x*.23-v*3.1+uTime*1.15+uBox.w*2.3),fo=fold(x,v,uBox);p.z+=fo+uMove.z*v*smoothstep(.55,1.,abs(x)/max(-uBox.x,uBox.y));p.x+=w2*.28*t*uMove.x;p.y-=fo*.42*v*v;
  float th=uPose.x+uPose.y*v*(.35+.65*v);float c=cos(th),s=sin(th);vT=vec2(s,c);
  vec3 w=vec3(p.x*c+p.z*s,p.y-uHang,-p.x*s+p.z*c);
- float ph=uPose.z*(.62+.38*v),sw=uPose.w*(.6+.4*v);vec2 d=vec2(sin(ph),cos(ph));w.xy=vec2(w.x*d.y-w.y*d.x,w.x*d.x+w.y*d.y);w.z+=-w.y*sw;
+ float ph=uPose.z*(.62+.38*v)+uMove.y*t,sw=uPose.w*(.6+.4*v);vec2 d=vec2(sin(ph),cos(ph));w.xy=vec2(w.x*d.y-w.y*d.x,w.x*d.x+w.y*d.y);w.z+=-w.y*sw;
  if(uRefl.x>.5)w.y=2.*uRefl.y-w.y;vY=w.y;float k=1.+w.z/uPersp;vec2 o=vec2(w.x*k,-62.+(w.y+62.)*k);
  gl_Position=vec4(o*uView.xy+uView.zw,clamp((uBias-w.z)/90.,-1.,1.)*uDepth.y+uDepth.x,1.);}`;
 const GLSL_F=`#version 300 es
 precision highp float;precision highp sampler2D;
 in vec3 vO;in vec2 vG,vT;in float vY,vK;out vec4 o;
+${GLSL_FOLD}
 uniform sampler2D R,G,N,F,B,S;uniform float uSide,uLod,uNeck,uAlpha,uLight,uPass;uniform vec4 uBox,uF,uB,uS,uHave;uniform vec3 uTint,uGB,uGS;uniform vec2 uRefl;
 float sh(vec3 n){return .52+.36*max(n.z,0.)-.17*n.x+.10*n.y;}
+float ky(vec3 m){return .40+.60*clamp((dot(m,vec3(-.52,.42,.744))+.30)/1.30,0.,1.);}
+vec3 rot(vec3 n){return vec3(n.x*vT.y+n.z*vT.x,n.y,-n.x*vT.x+n.z*vT.y);}
 void main(){float x=vO.x,v=vO.y,z=vO.z;if(uRefl.x>.5){float q=uRefl.y-vY;if(q<0.||q>90.)discard;}vec4 nn=texture(N,vG);vec2 e=uSide>0.?nn.xy:nn.zw;vec3 n=vec3(e,uSide*sqrt(max(0.,1.-dot(e,e))));n.x=uSide>0.?n.x:n.x;
  vec4 r=texture(R,vec2(v,.25));vec2 uf=vec2(uF.x+x*uF.y,uF.z+v*uF.w);vec4 cf=texture(F,uf,uLod);
  float k=clamp((x-r.x)/max(r.y-r.x,.01),0.,1.);vec2 ub=vec2(uB.x+mix(r.z,r.w,k)*uB.y,uB.z+v*uB.w);vec4 cb=texture(B,ub,uLod);
@@ -473,7 +490,12 @@ void main(){float x=vO.x,v=vO.y,z=vO.z;if(uRefl.x>.5){float q=uRefl.y-vY;if(q<0.
   else{float m=texture(G,vG).z,dz=abs(z-m)*.96+(r.y-r.x)*.022;float xs=x>(r.x+r.y)*.5?r.y-dz:r.x+dz;
    if(uSide>0.)sd=texture(F,vec2(uF.x+xs*uF.y,uf.y),uLod).rgb;else{float ks=clamp((xs-r.x)/max(r.y-r.x,.01),0.,1.);sd=texture(B,vec2(uB.x+mix(r.z,r.w,ks)*uB.y,ub.y),uLod).rgb*uGB;}sd*=clamp(lit/.80,.6,1.25);}
   col=mix(own,sd,w);
-  float rim=pow(1.-abs(nv.z),3.)*.10;col*=1.+uLight*(.10*nv.y-.05*nv.x);col+=rim*uTint*(.25+col)*uLight;col*=uTint;}
+  if(uRefl.x<.5){float f0=fold(x,v,uBox);vec2 gr=vec2((fold(x+.6,v,uBox)-f0)/.6,-(fold(x,v+.008,uBox)-f0)/(.008*uBox.z));vec3 nf=rot(normalize(n+vec3(-gr*uSide*2.1*(.3+.7*abs(n.z)),0.)));
+   col*=ky(nf)/ky(nv)*(1.+.085*clamp(f0*uSide/max(uFab.x,.2),-1.6,1.));                                            // light on the folds, shade in them
+   vec3 W=vec3(.3,.59,.11);float own1=uSide>0.?dot(cf.rgb-texture(F,uf+vec2(-.10*uF.y,-.09*uF.w/uBox.z),uLod).rgb,W):dot(cb.rgb-texture(B,ub+vec2(-.10*uB.y,-.09*uB.w/uBox.z),uLod).rgb,W);col*=1.+clamp(own1*.55,-.10,.10)*(1.-w); // thread and seams stand up a little
+   float px=1./max(fwidth(x),1e-4),we=smoothstep(14.,30.,px)*uFab.z;if(we>0.)col*=1.+we*.05*sin(x*44.)*sin(v*uBox.z*44.);                              // the weave, from close by
+   float sp=max(0.,dot(nf,normalize(vec3(-.36,.34,.87))));col+=uTint*uFab.y*(.10+.55*col)*(pow(sp,22.)*.55+pow(clamp(1.-abs(nf.z),0.,1.),2.5)*.20);}
+  float rim=pow(clamp(1.-abs(nv.z),0.,1.),3.)*.10;col*=1.+uLight*(.10*nv.y-.05*nv.x);col+=rim*uTint*(.25+col)*uLight;col*=uTint;}
  float a=al*uAlpha;if(uRefl.x>.5){float d=uRefl.y-vY;if(d<0.)discard;a*=exp(-d/34.);}
  o=vec4(col*a,a);}`;
 const GLSL_HV=`#version 300 es
@@ -530,7 +552,7 @@ class Stage{
  *build(views,o){
   const gl=this.gl,F=views.f,S=views.s,B=views.b;for(const v of[F,S,B])if(v&&!v.out){v.out=outline(v.img,v.w,v.h);yield}
   if(!F.out)throw Error('empty');if(S&&!S.out)views.s=null;if(B&&!B.out)views.b=null;
-  const sp=yield*buildShape(F,views.s,o.cm,o.depth);yield;const g={sp,seed:Math.random()*9,tex:[],cm:o.cm};
+  const sp=yield*buildShape(F,views.s,o.cm,o.depth);yield;const g={sp,seed:Math.random()*9,tex:[],cm:o.cm,fab:o.fab||[.7,.08,1,.8]};
   const map=(v,ax,cm)=>{const t=v.out,q=cm/(t.bot-t.top);return[ax/v.w,1/(q*v.w),t.top/v.h,(t.bot-t.top)/v.h]};
   g.uF=map(F,sp.ax,o.cm);g.F=this.picture(F.tex||F.img);g.S=g.B=null;g.have=0;yield;
   const rows=sp.rows;
@@ -563,7 +585,7 @@ class Stage{
   gl.disable(gl.DEPTH_TEST);this.rect(3,[2,2,-1,-1],[0,0,1,1],[0,0,0,0],this.gr.t)}
  set(g,p,refl){const gl=this.gl,q=this.cloth,u=q.u,L=this.look,v=this.view(p.x,p.y,p.s),t=p.tint||1,tint=L.tint.map(a=>a*t);gl.useProgram(q.p);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);
   [g.R,g.G,g.N,g.F,g.B||this.empty,g.S||this.empty].forEach((x,i)=>{gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,x)});
-  gl.uniform1f(u.uTime,p.t);gl.uniform1f(u.uHang,HANG);gl.uniform1f(u.uPersp,420);gl.uniform4f(u.uBox,g.sp.x0,g.sp.x1,g.sp.cm,g.seed);gl.uniform4f(u.uPose,p.yaw,p.twist,p.swing,p.lean);gl.uniform4f(u.uMove,p.wave,0,0,0);gl.uniform4fv(u.uView,v);
+  gl.uniform1f(u.uTime,p.t);gl.uniform1f(u.uHang,HANG);gl.uniform1f(u.uPersp,420);gl.uniform4f(u.uBox,g.sp.x0,g.sp.x1,g.sp.cm,g.seed);gl.uniform4f(u.uPose,p.yaw,p.twist,p.swing,p.lean);gl.uniform4f(u.uMove,p.wave,p.bend||0,p.arms||0,0);gl.uniform4fv(u.uFab,g.fab);gl.uniform4fv(u.uView,v);
   gl.uniform2f(u.uRefl,refl?1:0,-p.floor);gl.uniform2fv(u.uDepth,p.depth);gl.uniform4fv(u.uF,g.uF);gl.uniform4fv(u.uB,g.uB);gl.uniform4fv(u.uS,g.uS);gl.uniform4f(u.uHave,g.have,0,0,0);gl.uniform3fv(u.uTint,tint);gl.uniform3fv(u.uGB,g.gB);gl.uniform3fv(u.uGS,g.gS);
   gl.uniform1f(u.uNeck,g.neck);gl.uniform1f(u.uLod,refl?1.2:(p.soft||0));gl.uniform1f(u.uAlpha,refl?refl*p.a:p.a);gl.uniform1f(u.uLight,1);const m=p.lite||refl?this.mesh2:this.mesh;gl.bindVertexArray(m.v);return m.n}
  sheets(p,n,pass,near){const gl=this.gl,u=this.cloth.u,front=Math.cos(p.yaw+p.twist*.4)>0;gl.uniform1f(u.uPass,pass);for(const s of front===near?[1,-1]:[-1,1]){gl.uniform1f(u.uSide,s);gl.uniform1f(u.uBias,(s>0)===front?0:.55);gl.drawElements(gl.TRIANGLES,n,gl.UNSIGNED_SHORT,0)}}
@@ -781,9 +803,11 @@ function pack(name){return PACKS[name]=PACKS[name]||new Promise((ok,no)=>{const 
 async function bitmap(b,o){try{return await createImageBitmap(b,{premultiplyAlpha:'none',...o})}catch(e){const i=await Room.image(URL.createObjectURL(b));i.width=i.naturalWidth;i.height=i.naturalHeight;return i}}
 async function pictureBlobs(id,only){const it=S.items[id],r={};if(it.own){for(const v of only||'fsb')if(it.views[v])r[v]=await Store.get('pic',`g:${id}:${v}`)}else{const p=(await pack(it.sample))[id];for(const v of only||'fsb')if(p[v])r[v]=blobOf(p[v])}return r}
 async function views(id){const b=await pictureBlobs(id),r={};await Promise.all(Object.keys(b).map(async v=>{if(!b[v])return;const i=await bitmap(b[v]);r[v]={img:i,w:i.width,h:i.height}}));return r}
+/* how each cloth behaves: depth of the folds in cm, shine, weave, how easily it moves */
+const FAB={panjabi:[1.5,.10,1,1],shirt:[1.1,.07,1,.85],jacket:[.5,.08,.6,.42],other:[1,.08,1,.8]},FABS={teal:[1.6,.22,.6,1.05],plum:[1.55,.20,.7,1],mist:[1.55,.16,.7,1],denim:[.85,.05,1,.6],cord:[.85,.12,0,.65],puffer:[.14,.34,0,.3],bomber:[.65,.42,.1,.5],trucker:[.45,.05,1,.4],chore:[.5,.04,.5,.42]},fabOf=id=>{const i=S.items[id];return!i.own&&FABS[id]||FAB[i.type]||FAB.other};
 const jobs=[];
 function load(id){const p=piece(id);if(p.g||p.busy||p.bad>2)return;p.busy=true;p.ver=p.ver||0;const ver=p.ver;
- views(id).then(v=>{if(!v.f)throw Error('no picture');if(ver!==p.ver){p.busy=false;return}const own=S.items[id].own;jobs.push({p,ver,v,it:(function*(){if(own)for(const k in v){v[k].tex=bleed(v[k].img,v[k].w,v[k].h);yield}return yield*st.build(v,{cm:S.items[id].cm,match:!!own})})()})}).catch(e=>{p.busy=false;p.bad++;if(e.message==='files')missing()})}
+ views(id).then(v=>{if(!v.f)throw Error('no picture');if(ver!==p.ver){p.busy=false;return}const own=S.items[id].own;jobs.push({p,ver,v,it:(function*(){if(own)for(const k in v){v[k].tex=bleed(v[k].img,v[k].w,v[k].h);yield}return yield*st.build(v,{cm:S.items[id].cm,match:!!own,fab:fabOf(id)})})()})}).catch(e=>{p.busy=false;p.bad++;if(e.message==='files')missing()})}
 function runJobs(ms){const t0=performance.now();while(jobs.length&&performance.now()-t0<ms){const j=jobs[0];let r;try{r=j.it.next()}catch(e){jobs.shift();j.p.busy=false;j.p.bad++;continue}
   if(r.done){jobs.shift();j.p.busy=false;if(!j.keep)for(const k in j.v)j.v[k].img.close&&j.v[k].img.close();if(j.ver===j.p.ver&&(S.items[j.p.id]||j.keep)){if(j.p.g)st.drop(j.p.g);j.p.g=r.value;j.then&&j.then();j.p.in=still.matches?1:0;j.p.used=V.t}else st.drop(r.value)}}}
 function unload(id){Fit.forget(id);const p=pieces.get(id);if(!p)return;p.ver=(p.ver||0)+1;if(p.g){st.drop(p.g);p.g=null}p.thumb=null;p.bad=0;p.busy=false;p.px=null}
@@ -842,15 +866,15 @@ function frame(now){
  let off=0,M=V.move;if(M){const ready=M.ready||(M.ready=M.t>=M.min&&M.wait>=M.hold&&gotEnough());const cap=ready?1:.5;M.t=Math.min(cap,M.t+dt/M.dur);M.wait+=dt;const e=inout(M.t);off=M.dir*M.D*(1-e);M.off=-M.dir*M.D*e;wordAt(M.old?ease(.14,.40,M.t)*(1-ease(.64,.92,M.t)):ease(0,.5,M.wait)*(1-ease(.62,.92,M.t)));if(M.t>=1){V.move=null;arrived()}}
  // garments
  const list=[],wind=(x,s)=>Math.sin(V.t*.63+x*.0016+s)*.011+Math.sin(V.t*1.37-x*.0011+s*2)*.006;if(!calm&&V.t-V.gust>13){V.gust=V.t+Math.random()*3}
- const pose=(p,d,shift,c,loopN)=>{const r=rest(d,c,loopN),q=p.g.sp,own=Math.max(0,1-Math.abs(d)*1.6);let yaw=r.yaw+V.yaw*own,x=c.cx+r.x+shift;
+ const q_=p=>p.g.fab[3];const pose=(p,d,shift,c,loopN)=>{const r=rest(d,c,loopN),q=p.g.sp,own=Math.max(0,1-Math.abs(d)*1.6);let yaw=r.yaw+V.yaw*own,x=c.cx+r.x+shift;
   if(p.spin){p.spin.t+=dt/SPIN;if(p.spin.t>=1){if(p.pyaw!=null)p.pyaw-=2*PI*p.spin.dir;p.spin=null}else yaw+=turned(p.spin)}                     // one turn after a click
   const hov=V.hover===p.id&&V.mode!=='add';p.hv=(p.hv||0)+((hov?1:0)-(p.hv||0))*Math.min(1,dt*7);                                // under the mouse: a little lighter, but it does not move
   const s=c.s*r.k;if(p.px==null)p.px=x;
   const vx=clamp((x-p.px)/dt/s,-900,900),ax=clamp((vx-p.vx)/dt,-4200,4200);p.px=x;p.vx+=(vx-p.vx)*Math.min(1,dt*22);
   if(p.pyaw==null)p.pyaw=yaw;const w=clamp((yaw-p.pyaw)/dt,-14,14);p.pyaw=yaw;
-  if(!calm){const L=2,h=dt/L;for(let i=0;i<L;i++){p.om+=(-17.6*p.phi-1.75*p.om-ax*.0062)*h;p.phi=clamp(p.phi+p.om*h,-.44,.44);p.twv+=(-46*p.tw-4.4*p.twv-w*5.2)*h;p.tw=clamp(p.tw+p.twv*h,-.9,.9)}}
+  if(!calm){const L=2,h=dt/L;for(let i=0;i<L;i++){p.om+=(-17.6*p.phi-1.75*p.om-ax*.0062)*h;p.phi=clamp(p.phi+p.om*h,-.44,.44);p.twv+=(-46*p.tw-4.4*p.twv-w*5.2)*h;p.tw=clamp(p.tw+p.twv*h,-.9,.9);p.lv=(p.lv||0)+(-34*((p.lg||0)-p.phi)-3.6*(p.lv||0))*h;p.lg=(p.lg||0)+p.lv*h}}                   // the hem comes after the shoulders
   const g=V.t-V.gust-x/W*1.5,blow=calm||g<0||g>3?0:Math.sin(g/3*PI)*Math.sin(g*2.6)*.04;p.in=Math.min(1,p.in+dt*(M?9:1.9));p.used=V.t;
-  return{p,g:p.g,d,x,y:c.ry,s,yaw,twist:p.tw,swing:p.phi+(calm?0:wind(x,p.seed)+blow),lean:(1-ease(0,1,p.in))*.22,wave:calm?.15:clamp(.42+Math.abs(p.phi)*2.6+Math.abs(p.tw)*1.2+Math.abs(blow)*7,0,2),t:V.t,a:ease(0,.6,p.in),tint:r.dim+.05*p.hv,soft:r.soft,half:(Math.abs(Math.cos(yaw))*q.wide+Math.abs(Math.sin(yaw))*q.deep)/2}};
+  return{p,g:p.g,d,x,y:c.ry,s,yaw,twist:p.tw,swing:p.phi+(calm?0:wind(x,p.seed)+blow),lean:(1-ease(0,1,p.in))*.22,bend:calm?0:clamp(((p.lg||0)-p.phi)*.9,-.2,.2)*q_(p),arms:calm?0:clamp(-p.twv*1.1,-5,5)*q_(p),wave:calm?.15:clamp(.50+Math.abs(p.phi)*2.6+Math.abs(p.tw)*1.2+Math.abs(blow)*7,0,2),t:V.t,a:ease(0,.6,p.in),tint:r.dim+.05*p.hv,soft:r.soft,half:(Math.abs(Math.cos(yaw))*q.wide+Math.abs(Math.sin(yaw))*q.deep)/2}};
  const add=(ids,pos,loop,shift,lim)=>{const n=ids.length,N=loop?n:0;for(let k=0;k<n;k++){const p=pieces.get(ids[k]);if(!p||!p.g)continue;let d=dist(k,pos,n,loop);if(c.split>.001&&p!==V.solo&&d>-.01)d+=c.split;if(lim&&Math.abs(rest(d,c,N).x)>lim){p.px=null;continue}
   const z=pose(p,d,shift,c,N);if(z.a>.01&&Math.abs(z.x-W/2)<W/2+(z.half+8)*z.s+40)list.push(z)}};
  if(M&&M.old)add(M.old.ids,M.old.pos,M.old.loop,M.off,W/2+120);
@@ -1241,7 +1265,7 @@ let laterT=0;function later(){clearTimeout(laterT);laterT=setTimeout(rebuild,120
 async function rebuild(){const a=A;if(!a||!a.own)return;const F=a.slots.f.cut;if(!F){if(!a.id||a.changed){if(V.solo===a.p){V.solo=null;V.bare=1}}return}
  const v={};for(const k of'fsb'){const c=a.slots[k].cut;if(c)v[k]={img:c.img,w:c.w,h:c.h,tex:c.tex||(c.tex=bleed(c.img,c.w,c.h))}}const p=a.p;p.ver=(p.ver||0)+1;p.busy=true;const first=!p.g;
  for(let i=jobs.length-1;i>=0;i--)if(jobs[i].p===p)jobs.splice(i,1);
- jobs.push({p,ver:p.ver,keep:true,v,it:st.build(v,{cm:a.cm,match:true}),then:()=>{if(A!==a)return;V.solo=p;V.bare=0;V.soloWide=p.g.sp.wide;V.soloCm=a.cm;aims();if(first){p.in=0;p.px=null;V.yv=still.matches?0:-11;V.yto=0;a.show=V.t}}})}
+ jobs.push({p,ver:p.ver,keep:true,v,it:st.build(v,{cm:a.cm,match:true,fab:FAB[a.type]}),then:()=>{if(A!==a)return;V.solo=p;V.bare=0;V.soloWide=p.g.sp.wide;V.soloCm=a.cm;aims();if(first){p.in=0;p.px=null;V.yv=still.matches?0:-11;V.yto=0;a.show=V.t}}})}
 
 /* ── onto the rail ── */
 async function hang(){
@@ -1376,16 +1400,25 @@ const Fit=(()=>{
   gid=id||(gid&&S.items[gid]&&gid)||V.ids[V.near]||null;if(!gid){const c=S.cols.find(c=>shown(c).length);gid=c?shown(c)[0]:null}
   place();$('#fback').focus({preventScroll:true});
   try{await wake()}catch(e){console.error(e);if(open)fail(e);return}
-  if(!open)return;light();E.view.zt=E.view.pyt=0;if(!who)await choose(S.fit.who&&person(S.fit.who)?S.fit.who:'dummy-m',true);show(t||(id?'wear':tab||'who'));if(gid)await wear(gid);else $('#fload').hidden=true;ring()}
+  if(!open)return;light();await hide('Opening the fitting room','The first time takes a few seconds.');if(!open||!E)return;E.view.zt=E.view.pyt=0;if(!who)await choose(S.fit.who&&person(S.fit.who)?S.fit.who:'dummy-m',true);show(t||(id?'wear':tab||'who'));if(gid)await wear(gid);ring()}
  function wake(){Store.keys('pic').then(L=>L.forEach(k=>/^av:/.test(k)&&Store.del('pic',k))).catch(()=>0);return start=start||(async()=>{
    const box=$('#fload');box.hidden=false;box.classList.remove('bad');$('b',box).textContent='Opening the fitting room';$('span',box).textContent='The first time takes a few seconds.';
-   if(!loaded())await new Promise((ok,no)=>{const s=el('script',{src:'aw26-files/fitting.js'});s.onload=()=>loaded()?ok():no(Error('files'));s.onerror=()=>{s.remove();no(Error('files'))};document.head.append(s)});
-   dead=false;E=new FIT.Engine(cvNow,{path:'aw26-files/',small:phone});E.on.error=()=>{if(!dead&&open)say('The cloth got stuck. Choose the garment again.',5000)};E.on.rest=()=>{note();setTimeout(()=>{if(open&&E&&E.still&&tab==='body')E.prime()},80)};await E.start();place()})().catch(e=>{start=null;throw e})}
+   if(!loaded())await new Promise((ok,no)=>{const s=el('script',{src:'aw26-files/fitting.js?v=2b4385'});s.onload=()=>loaded()?ok():no(Error('files'));s.onerror=()=>{s.remove();no(Error('files'))};document.head.append(s)});
+   dead=false;E=new FIT.Engine(cvNow,{path:'aw26-files/',small:phone});E.on.error=()=>{if(!dead&&open){lift();say('The cloth got stuck. Choose the garment again.',5000)}};E.on.rest=()=>{note();setTimeout(()=>{if(open&&E&&E.still&&tab==='body')E.prime()},80)};await E.start();place()})().catch(e=>{start=null;throw e})}
  function fail(e){const box=$('#fload');box.hidden=false;box.classList.add('bad');$('b',box).textContent='The fitting room did not open';$('span',box).textContent=/files|missing|empty/.test(e&&e.message||'')?'Keep the folder “aw26-files” next to this page and try again.':'This browser could not start a second 3D view. Close other tabs, or try Chrome or Edge.'}
  function leave(){if(!open)return;if(draft){const b=draft.back;quit(true);who=null;S.fit.who=person(b)?b:'dummy-m';tab='who'}open=false;hand=null;spinT=null;clearTimeout(faceT);F.classList.remove('on');setMode('rail');V.yaw=V.yv=0;setTimeout(()=>{if(!open)F.hidden=true},520);if(gid&&V.ids.includes(gid))goTo(V.ids.indexOf(gid));
   const b=asked&&document.contains(asked)&&getComputedStyle(asked).visibility!=='hidden'?asked:$('#try');setTimeout(()=>{if(!open)b.focus({preventScroll:true})},60);shut=setTimeout(()=>{if(!open&&E)drop()},phone?45e3:6e5)}
  /* gives the memory back; opening again starts afresh */
- function drop(){dead=true;try{E.dispose()}catch(e){}E=null;start=null;who=null;const c=cvNow.cloneNode();cvNow.replaceWith(c);cvNow=c;listen(c)}
+ function drop(){dead=true;lift();try{E.dispose()}catch(e){}E=null;start=null;who=null;const c=cvNow.cloneNode();cvNow.replaceWith(c);cvNow=c;listen(c)}
+ /* changing: the last finished picture stays, softly, until the next one is really finished. Then one changes into the other */
+ const cover={on:false,t:0,hold:0,low:0,then:[]},shown_=f=>cover.on?cover.then.push(f):f();
+ function hide(text,sub){if(!E)return Promise.resolve();const box=$('#fload'),snap=$('#fsnap');
+  if(!cover.on){cover.on=true;cover.t=performance.now();cover.low=0;clearTimeout(cover.out);try{E.freeze(snap)}catch(e){}F.classList.remove('lift');F.classList.add('cover');E.hush(true)}
+  if(box.hidden||cover.hold<2){box.hidden=false;box.classList.remove('bad');$('b',box).textContent=text;$('span',box).textContent=sub||'This takes a moment.'}
+  return new Promise(ok=>{let n=0;const go=()=>{if(!n++)ok()};requestAnimationFrame(()=>requestAnimationFrame(go));setTimeout(go,150)})}             // seen before the work starts
+ function lift(){if(!cover.on)return;cover.on=false;if(E&&!dead){E.hush(false);E.view.wake()}F.classList.add('lift');F.classList.remove('cover');const box=$('#fload');if(!box.classList.contains('bad'))box.hidden=true;cover.out=setTimeout(()=>{F.classList.remove('lift');$('#fsnap').width=1},460);const l=cover.then;cover.then=[];if(open)l.forEach(f=>f())}
+ const working=async f=>{cover.hold++;try{return await f()}finally{cover.hold--}};
+ function uncover(){const t=performance.now()-cover.t;if(cover.on&&(cover.hold===0&&E.settled||t>15e3)){if(cover.low++<2)return;if(t<300||t>1000)lift()}else cover.low=0}                      // at once, or long enough to be read
  const light=()=>{if(E){const m=Room.meta_;E.view.light(m.tone==='dark'?'dark':'light',m.look.tint)}};
 
  /* ── faces: the shape is a list of points, the skin a small picture; both only in memory ── */
@@ -1393,19 +1426,22 @@ const Fit=(()=>{
  async function faceOf(id,f){return{X:f.X,pic:f.pic,tone:f.tone,iris:f.iris,gaze:f.gaze}}
 
  /* ── who ── */
- async function choose(id,quiet){const q=person(id);if(!q)return;who=q;S.fit.who=id;save();autoSize=true;who.p=solid(who);who.look={...who.look};{const f=q.face?await faceOf(id,q.face):null;if(who!==q)return;E.setFace(f)}
-  E.avatar(who.p,dress(who),{fresh:true});tape=FIT.tape(E.man);name();if(!quiet){show(tab);if(gid)await wear(gid)}}
- function change(f,done){f(who.p);who.p.m=who.p.inch*IN;if(done){E.avatar(who.p,dress(who));tape=FIT.tape(E.man);keep();if(gid&&autoSize&&hint(kind(gid)).i!==size)wear(gid);else name()}else{E.morph(who.p);tape=FIT.tape(E.man)}readings()}
+ const choose=(id,quiet)=>working(()=>choose_(id,quiet));
+ async function choose_(id,quiet){const q=person(id);if(!q)return;if(!quiet){await hide('Changing the avatar');if(!open||!E)return}who=q;S.fit.who=id;save();autoSize=true;who.p=solid(who);who.look={...who.look};{const f=q.face?await faceOf(id,q.face):null;if(who!==q)return;E.setFace(f)}
+  E.avatar(who.p,dress(who),{fresh:true,hold:gid?140:0});tape=FIT.tape(E.man);name();if(!quiet){show(tab);if(gid)await wear(gid)}}
+ function change(f,done){f(who.p);who.p.m=who.p.inch*IN;if(done){E.avatar(who.p,dress(who));tape=FIT.tape(E.man);keep();if(gid&&autoSize&&hint(kind(gid)).i!==size)wear(gid);else name()}else{lift();E.morph(who.p);tape=FIT.tape(E.man)}readings()}
  function restyle(f){f(who.look);E.look(dress(who));keep()}
  const hint=k=>{const i=FIT.suggest(k,tape);return{i:i<0?FIT.CHART[k].length-1:i,none:i<0}};
 
  /* ── clothes ── */
- async function wear(id,want){
+ const wear=(id,want)=>working(()=>wear_(id,want));
+ async function wear_(id,want){
   const it=S.items[id];if(!it||!E||!who)return;const k=kind(id),was=gid&&S.items[gid]?kind(gid):'';gid=id;if(want!=null){autoSize=false;size=want}else if(autoSize||was!==k||size==null){autoSize=true;size=hint(k).i}
-  const job=wear.job={};F.classList.add('busy');name();marks();
-  try{let sheet=null;if(it.own){sheet=await E.photo(id,it,()=>pictureBlobs(id,'fb'));if(wear.job!==job)return}if(was!==k||!E.now)E.look(dress(who));await E.wear({id,kind:k,size,sheet});if(wear.job!==job)return;$('#fload').hidden=true;note()}
-  catch(e){console.error(e);if(wear.job===job){$('#fload').hidden=true;if(/missing|empty/.test(e.message||''))missing();else say('That garment could not be put on.',5000)}}
-  if(wear.job===job)F.classList.remove('busy')}
+  const job=wear_.job={};F.classList.add('busy');name();marks();
+  try{early(id);await hide(it.name,'Putting it on');if(wear_.job!==job||!E)return;let sheet=null;if(it.own){sheet=await E.photo(id,it,()=>pictureBlobs(id,'fb'));if(wear_.job!==job)return}if(was!==k||!E.now)E.look(dress(who));await E.wear({id,kind:k,size,sheet});if(wear_.job!==job)return;note()}
+  catch(e){console.error(e);if(wear_.job===job){lift();if(/missing|empty/.test(e.message||''))missing();else say('That garment could not be put on.',5000)}}
+  if(wear_.job===job)F.classList.remove('busy')}
+ const early=id=>{if(E&&!dead&&S.items[id]&&!S.items[id].own)E.sheet(id).catch(()=>0)};                 // fetch the cloth as soon as someone points at it
  const all=()=>S.cols.flatMap(c=>shown(c));
  function step(d){const l=all();if(l.length)wear(l[mod(Math.max(0,l.indexOf(gid))+d,l.length)])}
  const whoLine=()=>who?`${who.p.dummy&&!who.own?'On the '+who.name.toLowerCase():who.name==='Me'?'On you':'On '+who.name}, ${feet(who.p.inch)}, ${Math.round(who.p.kg)} kg`:'';
@@ -1472,7 +1508,7 @@ const Fit=(()=>{
     q.face?null:el('section',{},head('Face shape'),chips([[null,'Average'],['oval','Oval'],['round','Round'],['square','Square'],['rectangular','Long'],['diamond','Diamond'],['invertedtriangular','Heart']],q.p.head||null,v=>change(p=>{p.head=v;p.headf=v?.6:0},true)),knob('face','Cheeks','thinner','fuller'),knob('chin','Chin','smaller','larger')),legs,
     el('section',{},head('Shoes'),chips([[null,'To match'],...Object.entries(SHOES)],l.shoes||null,v=>{who.look.shoes=v;E.avatar(who.p,dress(who));keep()}))].filter(Boolean)},
   wear(){
-   const g=c=>el('section',{},head(c.name),el('div',{class:'gar'},shown(c).map(id=>{const k=el('canvas',{'aria-hidden':'true'});k.width=180;k.height=220;thumb(id,k);return el('button',{type:'button','data-id':id,'aria-pressed':String(id===gid),onclick:()=>wear(id)},k,el('b',{},S.items[id].name))})));
+   const g=c=>el('section',{},head(c.name),el('div',{class:'gar'},shown(c).map(id=>{const k=el('canvas',{'aria-hidden':'true'});k.width=180;k.height=220;thumb(id,k);return el('button',{type:'button','data-id':id,'aria-pressed':String(id===gid),onpointerenter:()=>early(id),onclick:()=>wear(id)},k,el('b',{},S.items[id].name))})));
    const c=S.cols.filter(c=>shown(c).length),now=gid&&colOf(gid),l=now&&c.includes(now)?[now,...c.filter(x=>x!==now)]:c;return[...l.map(g),el('p',{class:'small'},'Sizes follow a usual size chart, not the maker’s own.')]}};
  async function create(from){ // a copy of this dummy with these measurements
   const m={id:'me'+uid(),name:S.me.length?'Me '+(S.me.length+1):'Me',p:clean(from.p),look:{...from.look}};delete m.p.dummy;S.me.unshift(m);save();await choose(m.id,true);if(gid)await wear(gid);show('body')}
@@ -1480,7 +1516,7 @@ const Fit=(()=>{
  const tabs=on=>{F.classList.toggle('making',!on);$('#ftabs').style.display=on?'':'none'};
  function begin(id){ // id: an avatar that gets a (new) face
   const old=id&&mine(id),sex=old?old.p.sex:who&&who.p.sex||'m';if(draft)quit(true);draft={id:old?id:null,back:who.id,sex,p:old?clean(old.p):{sex,age:30,inch:sex==='f'?62:67,kg:sex==='f'?56:68,build:0},view:linkable&&!phone?'qr':'ways',got:false};clay();tabs(false);make()}
- function clay(){const d=draft;who={id:'new',draft:true,name:'New avatar',p:{...d.p,dummy:false},look:{clay:true,finish:'#dcd6cb',hair:'none',tone:'#c99a78'}};who.p=solid(who);E.setFace(null);E.avatar(who.p,dress(who),{fresh:true});tape=FIT.tape(E.man);const v=E.view;v.zt=.86;v.pyt=.03;turn(-.2);name();if(gid)wear(gid)}
+ function clay(){const d=draft;hide('Getting the dummy ready');who={id:'new',draft:true,name:'New avatar',p:{...d.p,dummy:false},look:{clay:true,finish:'#dcd6cb',hair:'none',tone:'#c99a78'}};who.p=solid(who);E.setFace(null);E.avatar(who.p,dress(who),{fresh:true,hold:gid?140:0});tape=FIT.tape(E.man);const v=E.view;v.zt=.86;v.pyt=.03;turn(-.2);name();if(gid)wear(gid)}
  function make(){ // the panel while a face is being made
   const d=draft;if(!d)return;const pick=el('div',{class:'pick duo',role:'group','aria-label':'Body'},[['m','Man'],['f','Woman']].map(([v,t])=>el('button',{type:'button','aria-pressed':String(v===d.sex),onclick:()=>{if(v===d.sex)return;d.sex=v;if(!d.id)Object.assign(d.p,{sex:v,inch:v==='f'?62:67,kg:v==='f'?56:68});else d.p.sex=v;d.tell&&d.tell({t:'about',sex:v});if(d.link)d.link.about={sex:v};clay();make()}},t)));
   const list=(...b)=>el('div',{class:'ways'},b.filter(Boolean)),way=(ic,t,n,f)=>el('button',{type:'button',onclick:f},el('i',{html:ICON(ic,22)}),el('span',{},el('b',{},t),n?el('small',{},n):null));
@@ -1505,17 +1541,18 @@ const Fit=(()=>{
   if(m.t==='live'){const X=shapeIn(m.x);if(!X||d.saving)return;const got=Array.isArray(m.got)?m.got.slice(0,4).map(Boolean):[0,1,2,3].map(i=>i<m.s);if(m.s!==d.step||String(got)!==String(d.got)){d.step=m.s;d.got=got;if(d.view==='live')make()}if(typeof m.say==='string'&&m.say!==d.say){d.say=m.say.slice(0,60);if(d.sayE)d.sayE.textContent=d.say}d.X=X;E.man.follow({X});if(!spinT&&!hand&&Array.isArray(m.q)){E.view.goal=clamp(+m.q[0]||0,-50,50)*PI/180}return}
   if(m.t==='tex'||m.t==='done'){const X=shapeIn(m.x),j=buf(m.jpg,3e6);if(!X||!j||d.saving)return;const b=new Blob([j],{type:'image/jpeg'}),tone=hexOk(m.tone)||'#c99a78';let pic;try{pic=await createImageBitmap(b)}catch(e){return}if(draft!==d||pic.width>1200||pic.height>1400)return;
    const iris=hexOk(m.iris),gaze=Number.isFinite(m.gaze)?clamp(m.gaze,-.2,.2):null;if(m.t==='tex'){d.X=X;E.man.follow({X,pic,tone,iris,gaze});return}d.saving=true;await finishFace(d,{X,pic,tone,iris,gaze,bare:!(m.hidden>.45),hair:hexOk(m.hair),beard:[.4,1].includes(m.beard)?m.beard:0})}}
- async function finishFace(d,f){
+ const finishFace=(d,f)=>working(async()=>{await hide('Your face is on its way','Building your avatar');if(draft===d&&E)await finishFace_(d,f)});
+ async function finishFace_(d,f){
   const fem=d.sex==='f',face={X:f.X,pic:f.pic,tone:f.tone,iris:f.iris,gaze:f.gaze};let m=d.id&&mine(d.id);const look={tone:f.tone,hair:fem?'long01':'short02',hairCol:f.hair||'#191513',brow:'none',beard:fem?0:f.beard};
   if(m){m.p=d.p;m.look={...m.look,...look}}else{m={id:'me'+uid(),name:S.me.length?'Me '+(S.me.length+1):'Me',p:d.p,look};S.me.unshift(m)}
   faces.set(m.id,face);save();d.tell&&d.tell({t:'thanks'});const l=d.link;d.link=null;if(l){l.over=true;setTimeout(()=>l.end(),1500)}clearInterval(d.iv);draft=null;closeScan();tabs(true);
-  const v=E.view;await choose(m.id,true);if(gid)await wear(gid);snap();v.zt=.80;v.pyt=.02;turn(-.28);show('body');say(f.bare?'That is your face. It is not saved. Now set your height and weight.':'Hair covered part of your forehead, so that part is plain skin. Scan again with your hair back to change it.',f.bare?6000:8000);setTimeout(()=>{if(open&&E&&who&&who.id===m.id&&tab==='body'){v.zt=0;v.pyt=0}},2600)}
+  const v=E.view;await choose(m.id,true);if(gid)await wear(gid);snap();v.zt=.80;v.pyt=.02;turn(-.28);show('body');shown_(()=>{say(f.bare?'That is your face. It is not saved. Now set your height and weight.':'Hair covered part of your forehead, so that part is plain skin. Scan again with your hair back to change it.',f.bare?6000:8000);setTimeout(()=>{if(open&&E&&who&&who.id===m.id&&tab==='body'){v.zt=0;v.pyt=0}},2600)})}
  async function noFace(){const d=draft;drop2();closeScan();draft=null;tabs(true);let m=d.id&&mine(d.id);if(!m){m={id:'me'+uid(),name:S.me.length?'Me '+(S.me.length+1):'Me',p:d.p,look:{finish:'#dcd6cb'}};S.me.unshift(m);save()}E.view.zt=E.view.pyt=0;await choose(m.id,true);if(gid)await wear(gid);show('body')}
  function quit(quiet){const d=draft;if(!d)return;drop2();closeScan();draft=null;tabs(true);if(E){E.view.zt=E.view.pyt=0;if(!quiet){tab='who';choose(person(d.back)?d.back:'dummy-m')}}}
  async function noMore(id){if(!await ask({title:'Remove your face?',text:'It was never saved, so it is gone at once. Your measurements stay, on a dummy.',ok:'Remove face',bad:true}))return;const m=mine(id);faces.delete(id);m.look={finish:'#dcd6cb',legs:m.look.legs};save();choose(id)}
  async function remove(id){const m=mine(id);if(!await ask({title:`Delete ${m.name}?`,text:'This avatar and its measurements are removed from this browser.',ok:'Delete',bad:true}))return;S.me=S.me.filter(x=>x!==m);save();faces.delete(id);tab='who';await choose('dummy-m')}
  /* a small portrait for the list, taken when nothing moves */
- function snap(){clearTimeout(faceT);if(!who||!who.own||!who.face)return;faceT=setTimeout(()=>{if(!open||!E||!who||!who.own)return;if(hand||spinT||E.moving||E.now&&!E.still)return snap();const id=who.id,c=E.view.portrait(264,330,{zoom:.99,py:.05,n:phone?14:24});if(faces.has(id)){faces.get(id).shot=c.toDataURL('image/webp',.86);if(tab==='who'&&open)show('who')}},1500)}
+ function snap(){clearTimeout(faceT);if(!who||!who.own||!who.face)return;faceT=setTimeout(()=>{if(!open||!E||!who||!who.own)return;if(cover.on||hand||spinT||E.moving||E.now&&!E.still)return snap();const id=who.id,c=E.view.portrait(264,330,{zoom:.99,py:.05,n:phone?14:24});if(faces.has(id)){faces.get(id).shot=c.toDataURL('image/webp',.86);if(tab==='who'&&open)show('who')}},1500)}
 
  /* ── turning, zooming ── */
  const pts=new Map();let tapT=0,tapX=0,tapY=0;
@@ -1545,7 +1582,7 @@ const Fit=(()=>{
  function frame(dt){
   const us=S.soft==null?Room.meta_.soft:S.soft,wd=sided(),pb=wd?0:H-pan.getBoundingClientRect().top;[soft,softV]=glide(soft,softV,open?Math.max(us,.62):us,5,dt);V.sh=(V.sh||0)*Math.exp(-dt*3);Room.step(dt);V.fs=soft;V.fy=-pb*.82;Room.place(V.sh,V.fy,1+.06*soft,soft,wd?(W-pan.offsetWidth)/2:W/2);
   if(!E||!E.view.w)return;const v=E.view;if(spinT){spinT.t+=dt/SPIN;v.hands.turn=true;v.hands.to=spinT.a+turned(spinT);if(spinT.t>=1){v.hands.turn=false;v.yaw=spinT.a+2*PI*spinT.dir;v.yv=0;spinT=null}}
-  E.tick(dt);const a=mod(v.yaw+PI,2*PI)-PI,f=Math.abs(a)<.5?'f':Math.abs(a)>2.6?'b':Math.abs(Math.abs(a)-PI/2)<.5?'s':'';const nr=v.zoom>.22;if(nr!==frame.n){frame.n=nr;F.classList.toggle('near',nr)}if(f!==frame.f){frame.f=f;$$('#fviews button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===f))}}
+  E.tick(dt);uncover();const a=mod(v.yaw+PI,2*PI)-PI,f=Math.abs(a)<.5?'f':Math.abs(a)>2.6?'b':Math.abs(Math.abs(a)-PI/2)<.5?'s':'';const nr=v.zoom>.22;if(nr!==frame.n){frame.n=nr;F.classList.toggle('near',nr)}if(f!==frame.f){frame.f=f;$$('#fviews button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===f))}}
  function place(){
   const wd=sided(),to=wd?$('#fname'):tab==='wear'?inn:null;if(to){if(wd?sizeBox.parentNode!==to:to.firstChild!==sizeBox)wd?to.append(sizeBox):to.prepend(sizeBox)}else sizeBox.remove();
   app.style.setProperty('--fh',(wd?0:Math.round(H*tall))+'px');const pl=wd&&W>1100?Math.round((W-pan.offsetWidth)*.07):0,flat=H<520;app.style.setProperty('--fw',(wd?pan.offsetWidth:0)+'px');app.style.setProperty('--fc',(wd?(W-pan.offsetWidth+pl)/2:W/2)+'px');if(!E)return;E.view.pad=wd?{l:pl,r:pan.offsetWidth,t:flat?4:H*.035,b:flat?48:H*.10}:{l:0,r:0,t:Math.min(96,H*.12),b:H*tall+44};E.view.size(W,H,devicePixelRatio||1);E.view.wake()}
