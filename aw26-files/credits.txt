@@ -23,6 +23,6 @@ Fitting room
   3D drawing: three.js (MIT). Pattern triangles: delaunator (ISC), robust-predicates (Unlicense).
 
 Face scan
-  Face finder: MediaPipe Tasks Vision 0.10.14 and Face Landmarker model, Google (Apache License 2.0, see face/LICENSE.txt). It runs on your own device.
+  Face finder: MediaPipe Tasks Vision 0.10.14 and Face Landmarker model, Google (Apache License 2.0, see face/LICENSE.txt). One unused part was removed from the model file to make it smaller. It runs on your own device.
   Phone link: PeerJS (MIT). The public PeerJS service introduces the phone and the computer to each other.
   QR code: qrcode-generator by Kazuhiko Arase (MIT). "QR Code" is a registered trademark of DENSO WAVE INCORPORATED.
