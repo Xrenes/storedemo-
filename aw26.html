@@ -1400,7 +1400,7 @@ const Fit=(()=>{
   gid=id||(gid&&S.items[gid]&&gid)||V.ids[V.near]||null;if(!gid){const c=S.cols.find(c=>shown(c).length);gid=c?shown(c)[0]:null}
   place();$('#fback').focus({preventScroll:true});
   try{await wake()}catch(e){console.error(e);if(open)fail(e);return}
-  if(!open)return;light();await hide('Opening the fitting room','The first time takes a few seconds.');if(!open||!E)return;E.view.zt=E.view.pyt=0;if(!who)await choose(S.fit.who&&person(S.fit.who)?S.fit.who:'dummy-m',true);show(t||(id?'wear':tab||'who'));if(gid)await wear(gid);ring()}
+  if(!open)return;light();await hide('Opening the fitting room','The first time takes a few seconds.');if(!open||!E)return;E.view.zt=E.view.pyt=0;if(!who)await choose(S.fit.who&&person(S.fit.who)?S.fit.who:'dummy-m',true);show(t||(id?'wear':tab||'who'));if(gid)await wear(gid);lift();ring()}
  function wake(){Store.keys('pic').then(L=>L.forEach(k=>/^av:/.test(k)&&Store.del('pic',k))).catch(()=>0);return start=start||(async()=>{
    const box=$('#fload');box.hidden=false;box.classList.remove('bad');$('b',box).textContent='Opening the fitting room';$('span',box).textContent='The first time takes a few seconds.';
    if(!loaded())await new Promise((ok,no)=>{const s=el('script',{src:'aw26-files/fitting.js?v=2b4385'});s.onload=()=>loaded()?ok():no(Error('files'));s.onerror=()=>{s.remove();no(Error('files'))};document.head.append(s)});
@@ -1411,12 +1411,12 @@ const Fit=(()=>{
  /* gives the memory back; opening again starts afresh */
  function drop(){dead=true;lift();try{E.dispose()}catch(e){}E=null;start=null;who=null;const c=cvNow.cloneNode();cvNow.replaceWith(c);cvNow=c;listen(c)}
  /* changing: the last finished picture stays, softly, until the next one is really finished. Then one changes into the other */
- const cover={on:false,t:0,hold:0,low:0,then:[]},shown_=f=>cover.on?cover.then.push(f):f();
- function hide(text,sub){if(!E)return Promise.resolve();const box=$('#fload'),snap=$('#fsnap');
+ const COVER=false/* the waiting screen is off for now */,cover={on:false,t:0,hold:0,low:0,then:[]},shown_=f=>cover.on?cover.then.push(f):f();
+ function hide(text,sub){if(!E||!COVER)return Promise.resolve();const box=$('#fload'),snap=$('#fsnap');
   if(!cover.on){cover.on=true;cover.t=performance.now();cover.low=0;clearTimeout(cover.out);try{E.freeze(snap)}catch(e){}F.classList.remove('lift');F.classList.add('cover');E.hush(true)}
   if(box.hidden||cover.hold<2){box.hidden=false;box.classList.remove('bad');$('b',box).textContent=text;$('span',box).textContent=sub||'This takes a moment.'}
   return new Promise(ok=>{let n=0;const go=()=>{if(!n++)ok()};requestAnimationFrame(()=>requestAnimationFrame(go));setTimeout(go,150)})}             // seen before the work starts
- function lift(){if(!cover.on)return;cover.on=false;if(E&&!dead){E.hush(false);E.view.wake()}F.classList.add('lift');F.classList.remove('cover');const box=$('#fload');if(!box.classList.contains('bad'))box.hidden=true;cover.out=setTimeout(()=>{F.classList.remove('lift');$('#fsnap').width=1},460);const l=cover.then;cover.then=[];if(open)l.forEach(f=>f())}
+ function lift(){if(!cover.on){const b=$('#fload');if(!b.classList.contains('bad'))b.hidden=true;return}cover.on=false;if(E&&!dead){E.hush(false);E.view.wake()}F.classList.add('lift');F.classList.remove('cover');const box=$('#fload');if(!box.classList.contains('bad'))box.hidden=true;cover.out=setTimeout(()=>{F.classList.remove('lift');$('#fsnap').width=1},460);const l=cover.then;cover.then=[];if(open)l.forEach(f=>f())}
  const working=async f=>{cover.hold++;try{return await f()}finally{cover.hold--}};
  function uncover(){const t=performance.now()-cover.t;if(cover.on&&(cover.hold===0&&E.settled||t>15e3)){if(cover.low++<2)return;if(t<300||t>1000)lift()}else cover.low=0}                      // at once, or long enough to be read
  const light=()=>{if(E){const m=Room.meta_;E.view.light(m.tone==='dark'?'dark':'light',m.look.tint)}};
